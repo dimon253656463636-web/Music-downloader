@@ -1,0 +1,10 @@
+[project]
+name = "musicbot"
+version = "0.1.0"
+description = "Telegram-бот для скачивания аудио из открытых источников"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
