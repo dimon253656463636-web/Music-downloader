@@ -1,0 +1,131 @@
+# Message catalog: English (draft translation). Keys must match ru.toml.
+
+[commands]
+start = "Start and terms of use"
+help = "Help and contact"
+sources = "Supported sources"
+cancel = "Cancel the current task"
+lang = "Language / Язык"
+delete_my_data = "Delete my data"
+
+[start]
+welcome = """Hi! I download audio and send it to you as MP3. Send me a link to a track:
+• Internet Archive — an item page on archive.org;
+• Wikimedia Commons — an audio file page on commons.wikimedia.org or Wikipedia;
+• Jamendo — a track page on jamendo.com;
+• a direct link to an audio file (.mp3, .flac, .ogg, .opus, .m4a, .wav and more).
+Details: /sources"""
+terms = """Terms of use (draft):
+• only download content you have the right to: your own content, works under free licenses (e.g. Creative Commons) or in the public domain;
+• you are responsible for having the rights to the content you request;
+• the bot does not keep downloaded files and does not share them with other users;
+• only your Telegram ID, language and request records (up to 30 days) are stored; you can delete them with /delete_my_data."""
+terms_link = "Full terms: {url}"
+privacy_link = "Privacy policy: {url}"
+accept_button = "I accept the terms"
+accepted = "Terms accepted. Send me a link to an audio file."
+need_accept = "Please accept the terms of use to use the bot."
+
+[help]
+text = """How to use: send one link to a track from a supported source (/sources) and I will send you an MP3.
+
+Limits:
+• single tracks only, no playlists or albums;
+• resulting file up to {max_mb} MB, recordings that need conversion up to {max_min} min;
+• at most {per_min} requests per minute and {per_day} per day, one task at a time.
+
+Commands: /sources — sources, /cancel — cancel the task, /lang — language, /delete_my_data — delete my data.
+
+Copyright complaints and questions: {contact}"""
+contact_missing = "contact not set yet"
+
+[sources]
+header = "Supported sources:"
+footer = "Streaming and paid services (Spotify, Yandex Music, YouTube, etc.) are not supported."
+archive_org = "Internet Archive (archive.org) — an item page with a single audio file, or a link to a specific file (mp3, flac, ogg, opus, m4a, wav, aiff, wma, shn and more)"
+wikimedia = "Wikimedia Commons — an audio file page (commons.wikimedia.org/wiki/File:…) or an upload.wikimedia.org link"
+jamendo = "Jamendo — a track page (jamendo.com/track/…)"
+direct = "Direct link to an audio file: .mp3, .flac, .ogg, .opus, .m4a, .aac, .wav, .aiff, .wma, .shn, .ape, .wv"
+
+[status]
+accepted = "Link accepted."
+queue_position = "Position in queue: {position}."
+multiple_urls = "Your message has several links — only the first one will be processed."
+downloading = "Downloading…"
+converting = "Converting to MP3…"
+sending = "Sending the file…"
+done = "Done ✅"
+cancelled = "Task cancelled."
+cancel_button = "Cancel"
+
+[caption]
+source = "Source: {url}"
+license = "License: {license}"
+license_unknown = "License: not specified"
+author = "Author: {author}"
+
+[cancel]
+requested = "Cancelling the task."
+none = "No active tasks."
+
+[lang]
+choose = "Выберите язык / Choose language:"
+set = "Language: English."
+
+[delete]
+confirm = "Delete your data (language, terms acceptance, request history)? You will need to accept the terms again."
+confirm_button = "Delete"
+done = "Your data has been deleted."
+
+[misc]
+unknown_command = "Unknown command. Help: /help"
+
+[admin]
+usage_ban = "Usage: /ban ID [hours]"
+usage_unban = "Usage: /unban ID"
+usage_ban_domain = "Usage: /ban_domain domain"
+usage_unban_domain = "Usage: /unban_domain domain"
+banned = "User {user_id} banned {until}."
+banned_forever = "permanently"
+banned_until = "until {until}"
+unbanned = "User {user_id} unbanned."
+not_banned = "User {user_id} is not banned."
+domain_banned = "Domain {domain} and its subdomains are banned."
+domain_unbanned = "Domain {domain} unbanned."
+domain_not_banned = "Domain {domain} was not banned."
+job_cancelled = "The active task was cancelled."
+ffmpeg_missing = "⚠️ ffmpeg or ffprobe not found — conversion will not work. Check PATH or FFMPEG_PATH / FFPROBE_PATH."
+stats_header = "📊 Statistics"
+stats_queue = "Queue: {queued}, running: {running}"
+stats_period = """{title}
+Requests: {requests}
+Succeeded: {done}
+Errors: {errors}
+Users: {users}
+Sources: {sources}"""
+period_day = "Last 24 hours"
+period_week = "Last 7 days"
+period_all = "All time (within retention period)"
+none = "none"
+
+[errors]
+E-URL-NONE = "Send a link to an audio file from a supported source. List: /sources"
+E-URL-INVALID = "Could not accept the link. Make sure it starts with http or https"
+E-URL-BLOCKED = "This link cannot be processed"
+E-SRC-UNSUPPORTED = "This source is not supported. Supported sources: /sources"
+E-SRC-PROTECTED = "This service protects its content, downloading from it is not allowed. Open sources work: /sources"
+E-SRC-MULTI = "The bot handles single files only. Send a link to a specific track"
+E-SRC-NO-DOWNLOAD = "The artist does not allow downloading this track"
+E-DL-FAIL = "Could not download the file. Please try later"
+E-SIZE-SOURCE = "The source file is too large (max {max_mb} MB)"
+E-SIZE-FILE = "The file is larger than 50 MB and cannot be sent via Telegram"
+E-DUR-LONG = "The recording is too long (max {max_min} min)"
+E-FMT = "No audio file found at this link"
+E-CV-FAIL = "Could not process the audio"
+E-SEND-FAIL = "Could not send the file to the chat. Please try again"
+E-RATE = "Too many requests. Try again in {seconds} s."
+E-BUSY = "Your previous task is still running. Cancel it: /cancel"
+E-QUEUE-FULL = "The service is busy right now. Please try later"
+E-BANNED = "Access to the bot is restricted"
+E-RESTART = "The bot was restarted and your task was interrupted. Please send the link again"
+E-INTERNAL = "Something went wrong. Please try later"

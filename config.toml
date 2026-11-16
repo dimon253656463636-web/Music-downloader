@@ -1,0 +1,42 @@
+# Параметры бота (SRS, раздел 9). Любой параметр можно переопределить переменной окружения
+# с тем же именем в верхнем регистре, например WORKERS=3.
+# Секреты (BOT_TOKEN, JAMENDO_CLIENT_ID) здесь хранить нельзя — только в переменных окружения или .env.
+
+owner_id = 0                 # Telegram ID владельца (узнать: @userinfobot)
+owner_contact = ""           # контакт для жалоб правообладателей, показывается в /help
+terms_url = ""               # ссылка на полный текст условий использования
+privacy_url = ""             # ссылка на политику конфиденциальности
+
+max_file_bytes = 50000000
+max_source_mb = 200
+max_duration_min = 34
+mp3_bitrate = "192k"
+
+workers = 2
+queue_max = 20
+rate_per_min = 5
+rate_per_day = 50
+violations_per_hour = 10
+auto_ban_minutes = 60
+
+connect_timeout_s = 10
+download_timeout_s = 300
+download_retries = 3
+ffmpeg_timeout_s = 300
+log_retention_days = 30
+
+streaming_blocklist = [
+    "open.spotify.com",
+    "music.yandex.ru",
+    "music.yandex.com",
+    "youtube.com",
+    "youtu.be",
+    "music.youtube.com",
+]
+
+data_dir = "data"
+ffmpeg_path = "ffmpeg"
+ffprobe_path = "ffprobe"
+# Wikimedia требует в User-Agent контакт для связи (URL или e-mail), иначе может ограничивать запросы.
+user_agent = "OpenMusicLinkBot/0.1 (+https://t.me/MuSicPaD1bot)"
+log_level = "INFO"

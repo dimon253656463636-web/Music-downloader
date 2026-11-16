@@ -1,0 +1,4 @@
+aiogram>=3.13,<4
+aiohttp>=3.9,<4
+aiosqlite>=0.20
+tomli>=2.0; python_version < "3.11"

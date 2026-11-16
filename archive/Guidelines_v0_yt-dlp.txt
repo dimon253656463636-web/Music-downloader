@@ -1,0 +1,4 @@
+# Project Guidelines: Telegram Music Downloader
+- **Tech Stack:** Python 3.11+, aiogram 3.x, yt-dlp, FFmpeg, mutagen, aiosqlite.
+- **Architecture:** Modular structure (bot/handlers/, bot/services/, bot/database/).
+- **Key Constraints:** 100% Uptime target, strict 50MB file size limit (Telegram Bot API), content-based deduplication, non-blocking execution via run_in_executor.
