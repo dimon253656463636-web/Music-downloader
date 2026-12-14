@@ -1,8 +1,11 @@
+"""Источник Jamendo: ключ API, данные трека, запрет скачивания и ошибки API."""
+
 import pytest
 from yarl import URL
 
 from musicbot.config import Settings
 from musicbot.errors import BotError
+from musicbot.sources.base import TrackChoice
 from musicbot.sources.jamendo import JamendoAdapter, parse_page_url
 from musicbot.sources.registry import SourceRegistry
 
@@ -26,16 +29,21 @@ TRACK = {
 
 
 class StubHttp:
+    """Заглушка HTTP-клиента: возвращает заранее заданный ответ API и запоминает запросы."""
+
     def __init__(self, *responses):
+        """Запоминает ответы: они выдаются по очереди, последний повторяется."""
         self.responses = list(responses)
         self.requested = []
 
     async def get_json(self, url, **_):
+        """Записывает адрес запроса и возвращает следующий ответ."""
         self.requested.append(URL(url))
         return self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
 
 
 def adapter(client_id="secret-id"):
+    """Создаёт адаптер с тестовым ключом и без пауз между повторами."""
     a = JamendoAdapter()
     a.retry_delay_s = 0
     a.setup(Settings(bot_token="x", jamendo_client_id=client_id))
@@ -46,6 +54,7 @@ EMPTY = {"headers": {"status": "success", "code": 0, "results_count": 0}, "resul
 
 
 def test_parse_page_url():
+    """Jamendo track, album and playlist links are recognised."""
     assert parse_page_url(URL("https://www.jamendo.com/track/1886257/sunny-day")) == ("track", "1886257")
     assert parse_page_url(URL("https://jamendo.com/en/track/12")) == ("track", "12")
     assert parse_page_url(URL("https://www.jamendo.com/album/55/name")) == ("album", "55")
@@ -54,6 +63,7 @@ def test_parse_page_url():
 
 
 def test_disabled_without_client_id():
+    """Jamendo is switched off without an API key."""
     assert not JamendoAdapter().setup(Settings(bot_token="x"))
     names = [a.name for a in SourceRegistry.discover(Settings(bot_token="x")).adapters]
     assert "jamendo" not in names
@@ -63,6 +73,7 @@ def test_disabled_without_client_id():
 
 
 async def test_resolve_track():
+    """Track info comes from the Jamendo API: file, title, artist, licence, cover."""
     http = StubHttp(TRACK)
     info = await adapter().resolve(URL("https://www.jamendo.com/track/1886257/sunny-day"), http)
     query = http.requested[0].query
@@ -74,13 +85,51 @@ async def test_resolve_track():
     assert info.check_content_type is False
 
 
-async def test_album_is_multi():
+def album(*allowed):
+    """Собирает ответ API об альбоме в обратном порядке треков; allowed — можно ли скачивать каждый."""
+    tracks = [
+        {**TRACK["results"][0], "id": str(n), "name": f"Song {n}", "position": n, "album_name": "Best", "audiodownload_allowed": ok}
+        for n, ok in enumerate(allowed, 1)
+    ]
+    return {**TRACK, "results": tracks[::-1]}
+
+
+async def test_album_offers_its_tracks():
+    """Album link offers its tracks in order, without those the artist forbids downloading."""
+    http = StubHttp(album(True, False, True))
+    with pytest.raises(TrackChoice) as choice:
+        await adapter().resolve(URL("https://www.jamendo.com/album/55/name"), http)
+    assert http.requested[0].query["album_id"] == "55" and "id" not in http.requested[0].query
+    assert choice.value.title == "Best"
+    assert [(o.title, o.url, o.duration) for o in choice.value.options] == [
+        ("Song 1", "https://www.jamendo.com/track/1", 180.0),
+        ("Song 3", "https://www.jamendo.com/track/3", 180.0),
+    ]
+    assert {(o.format, o.size) for o in choice.value.options} == {("MP3", None)}  # размер API не сообщает
+
+
+async def test_single_track_album_is_downloaded_at_once():
+    """Album with one track is downloaded without asking."""
+    info = await adapter().resolve(URL("https://www.jamendo.com/album/55/name"), StubHttp(TRACK))
+    assert info.title == "Sunny Day"
+
+
+async def test_album_without_downloads_is_refused():
+    """Album whose artist forbids all downloads is refused."""
     with pytest.raises(BotError) as err:
-        await adapter().resolve(URL("https://www.jamendo.com/album/55/name"), StubHttp(TRACK))
+        await adapter().resolve(URL("https://www.jamendo.com/album/55/name"), StubHttp(album(False, False)))
+    assert err.value.code == "E-SRC-NO-DOWNLOAD"
+
+
+async def test_playlist_is_refused():
+    """Playlist link is refused."""
+    with pytest.raises(BotError) as err:
+        await adapter().resolve(URL("https://www.jamendo.com/playlist/55/name"), StubHttp(TRACK))
     assert err.value.code == "E-SRC-MULTI"
 
 
 async def test_download_not_allowed():
+    """Track whose artist forbids downloading is refused."""
     track = {**TRACK, "results": [{**TRACK["results"][0], "audiodownload_allowed": False, "audiodownload": ""}]}
     with pytest.raises(BotError) as err:
         await adapter().resolve(URL("https://www.jamendo.com/track/1886257"), StubHttp(track))
@@ -88,6 +137,7 @@ async def test_download_not_allowed():
 
 
 async def test_api_error():
+    """Jamendo API error gives 'download failed' and does not leak the API key."""
     failed = {"headers": {"status": "failed", "code": 5, "error_message": "Invalid Client Id"}, "results": []}
     with pytest.raises(BotError) as err:
         await adapter().resolve(URL("https://www.jamendo.com/track/1"), StubHttp(failed))
@@ -96,6 +146,7 @@ async def test_api_error():
 
 
 async def test_track_not_found_after_retries():
+    """Missing track: 3 attempts, then 'no audio file found'."""
     http = StubHttp(EMPTY)
     with pytest.raises(BotError) as err:
         await adapter().resolve(URL("https://www.jamendo.com/track/1"), http)
@@ -104,6 +155,7 @@ async def test_track_not_found_after_retries():
 
 
 async def test_spurious_empty_answer_is_retried():
+    """A random empty API answer is retried and the track is found."""
     http = StubHttp(EMPTY, TRACK)
     info = await adapter().resolve(URL("https://www.jamendo.com/track/1886257"), http)
     assert info.title == "Sunny Day"

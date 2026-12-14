@@ -1,6 +1,6 @@
 # Telegram-бот: аудио из открытых источников
 
-Бот принимает ссылку на трек из открытого источника (Internet Archive или прямая ссылка на аудиофайл), скачивает его, при необходимости конвертирует в MP3 и присылает в чат. Требования — в [StRS.md](StRS.md) и [SRS.md](SRS.md).
+Бот принимает ссылку на трек из открытого источника (Internet Archive, Wikimedia Commons, Jamendo или прямая ссылка на аудиофайл), скачивает его, при необходимости конвертирует в MP3 и присылает в чат. По ссылке на альбом Internet Archive или Jamendo предлагает выбрать трек из списка. Требования — в [StRS.md](StRS.md) и [SRS.md](SRS.md).
 
 ## Установка (Windows)
 
@@ -46,5 +46,5 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall_autostart.ps1   # у�
 
 ## Команды
 
-Пользователь: /start, /help, /sources, /cancel, /lang, /delete_my_data.
+Пользователь управляет ботом кнопками внизу чата: «Источники», «Справка», «Отменить задачу», «Язык», «О боте» (у владельца ещё «Статистика»).
 Владелец (OWNER_ID): /stats, /ban ID [часы], /unban ID, /ban_domain домен, /unban_domain домен.

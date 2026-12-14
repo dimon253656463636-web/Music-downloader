@@ -18,24 +18,33 @@ from .errors import BotError
 
 log = logging.getLogger(__name__)
 
+#: Лимиты Telegram для миниатюры аудиофайла.
 THUMBNAIL_MAX_BYTES = 200 * 1024
 THUMBNAIL_MAX_SIDE = 320
 FILENAME_MAX_LENGTH = 100
+#: Символы, недопустимые в именах файлов Windows.
 _FORBIDDEN_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
 
 
 @dataclass(frozen=True)
 class ProbeResult:
+    """Сведения об аудиофайле от ffprobe."""
+
     format_name: str
     codec: str
     duration: float | None
 
     @property
     def is_mp3(self) -> bool:
+        """Проверяет, что файл уже в MP3 и перекодировать его не нужно (SR-CV-02)."""
         return self.codec == "mp3" and "mp3" in self.format_name.split(",")
 
 
 async def run_tool(args: list[str], timeout_s: float) -> tuple[int, bytes, bytes]:
+    """Запускает внешнюю программу и возвращает (код, stdout, stderr) (SR-CV-06).
+
+    По таймауту или при отмене задачи процесс принудительно завершается.
+    """
     proc = await asyncio.create_subprocess_exec(
         *args,
         stdin=asyncio.subprocess.DEVNULL,
@@ -53,7 +62,7 @@ async def run_tool(args: list[str], timeout_s: float) -> tuple[int, bytes, bytes
 
 
 def safe_filename(artist: str | None, title: str | None) -> str:
-    """«Исполнитель - Название.mp3», без недопустимых символов, не длиннее 100 символов (SR-CV-09)."""
+    """Возвращает имя «Исполнитель - Название.mp3» без недопустимых символов, до 100 символов (SR-CV-09)."""
     base = " - ".join(p.strip() for p in (artist, title) if p and p.strip()) or "audio"
     base = _FORBIDDEN_CHARS.sub("_", base)
     base = re.sub(r"\s+", " ", base).strip(" .")
@@ -62,6 +71,7 @@ def safe_filename(artist: str | None, title: str | None) -> str:
 
 
 def _tag_args(tags: dict[str, str | None]) -> list[str]:
+    """Возвращает аргументы FFmpeg для записи тегов; прежние теги файла удаляются."""
     args = ["-map_metadata", "-1", "-id3v2_version", "3"]
     for key, value in tags.items():
         if value:
@@ -70,15 +80,20 @@ def _tag_args(tags: dict[str, str | None]) -> list[str]:
 
 
 class Media:
+    """Проверка и конвертация аудио через FFmpeg и ffprobe."""
+
     def __init__(self, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe", timeout_s: float = 300) -> None:
+        """Запоминает пути к программам и таймаут одного вызова."""
         self._ffmpeg = ffmpeg
         self._ffprobe = ffprobe
         self._timeout_s = timeout_s
 
     def available(self) -> bool:
+        """Проверяет, что FFmpeg и ffprobe установлены."""
         return shutil.which(self._ffmpeg) is not None and shutil.which(self._ffprobe) is not None
 
     async def probe(self, path: Path) -> ProbeResult:
+        """Определяет формат, кодек и длительность файла. Вызывает E-FMT, если это не аудио (SR-CV-07)."""
         args = [self._ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)]
         try:
             code, out, err = await run_tool(args, min(self._timeout_s, 60))
@@ -106,6 +121,7 @@ class Media:
         return ProbeResult(format_name=str(fmt.get("format_name", "")), codec=str(audio[0].get("codec_name", "")), duration=duration)
 
     async def _ffmpeg_run(self, args: list[str]) -> None:
+        """Запускает FFmpeg. Вызывает E-CV-FAIL при ошибке или таймауте."""
         full = [self._ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args]
         try:
             code, _, err = await run_tool(full, self._timeout_s)
@@ -117,7 +133,10 @@ class Media:
             raise BotError("E-CV-FAIL", f"ffmpeg exit {code}: {err.decode(errors='replace')[-300:]}")
 
     async def _encode(self, src: Path, dst: Path, audio_codec: list[str], tags: dict[str, str | None], cover: Path | None) -> None:
+        """Создаёт MP3 с тегами и обложкой; если обложку встроить не удалось, повторяет без неё."""
+
         def build(with_cover: bool) -> list[str]:
+            """Собирает аргументы FFmpeg с обложкой или без неё."""
             args = ["-i", str(src)]
             if with_cover:
                 args += ["-i", str(cover)]
@@ -135,15 +154,17 @@ class Media:
         await self._ffmpeg_run(build(False))
 
     async def to_mp3(self, src: Path, dst: Path, bitrate: str, tags: dict[str, str | None], cover: Path | None = None) -> None:
+        """Конвертирует аудио в MP3 с постоянным битрейтом (SR-CV-03)."""
         await self._encode(src, dst, ["-c:a", "libmp3lame", "-b:a", bitrate], tags, cover)
 
     async def retag_mp3(self, src: Path, dst: Path, tags: dict[str, str | None], cover: Path | None = None) -> None:
-        """MP3 без перекодирования: только теги и обложка (SR-CV-02, SR-CV-08)."""
+        """Записывает в MP3 теги и обложку без перекодирования (SR-CV-02, SR-CV-08)."""
         await self._encode(src, dst, ["-c:a", "copy"], tags, cover)
 
     async def make_thumbnail(self, src: Path, dst: Path) -> bool:
-        """JPEG не больше 320×320 и 200 КБ для миниатюры sendAudio и обложки."""
+        """Уменьшает картинку до JPEG 320×320 и 200 КБ — лимит Telegram; False — не удалось (SR-CV-08)."""
         scale = f"scale=w={THUMBNAIL_MAX_SIDE}:h={THUMBNAIL_MAX_SIDE}:force_original_aspect_ratio=decrease"
+        # Качество снижается (чем больше число, тем хуже), пока файл не уложится в лимит.
         for quality in ("3", "6", "10", "20"):
             try:
                 await self._ffmpeg_run(["-i", str(src), "-vf", scale, "-frames:v", "1", "-q:v", quality, "-update", "1", "-f", "image2", str(dst)])

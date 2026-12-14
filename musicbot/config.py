@@ -26,15 +26,18 @@ DEFAULT_STREAMING_BLOCKLIST = (
     "music.youtube.com",
 )
 
+#: Параметры, которые нельзя хранить в config.toml.
 SECRET_KEYS = frozenset({"bot_token", "jamendo_client_id"})
 
 
 class ConfigError(ValueError):
-    pass
+    """Ошибка в настройках: бот с ними не запускается."""
 
 
 @dataclass(frozen=True)
 class Settings:
+    """Все параметры бота со значениями по умолчанию (SRS, раздел 9)."""
+
     bot_token: str = ""
     owner_id: int = 0
     owner_contact: str = ""
@@ -65,22 +68,27 @@ class Settings:
 
     @property
     def max_source_bytes(self) -> int:
+        """Возвращает лимит исходного файла в байтах."""
         return self.max_source_mb * 1024 * 1024
 
     @property
     def tmp_dir(self) -> Path:
+        """Возвращает каталог временных файлов задач."""
         return self.data_dir / "tmp"
 
     @property
     def db_path(self) -> Path:
+        """Возвращает путь к базе SQLite."""
         return self.data_dir / "bot.sqlite3"
 
     @property
     def log_dir(self) -> Path:
+        """Возвращает каталог логов."""
         return self.data_dir / "logs"
 
 
 def _read_dotenv(path: Path) -> dict[str, str]:
+    """Читает пары КЛЮЧ=значение из файла .env; если файла нет, возвращает пустой словарь."""
     if not path.is_file():
         return {}
     result: dict[str, str] = {}
@@ -97,6 +105,7 @@ def _read_dotenv(path: Path) -> dict[str, str]:
 
 
 def _coerce(name: str, default: object, value: object, from_env: bool) -> object:
+    """Приводит значение к типу параметра по умолчанию. Вызывает ConfigError, если это невозможно."""
     try:
         if isinstance(default, bool):
             if from_env:
@@ -124,10 +133,16 @@ def load_settings(
     env_path: Path = Path(".env"),
     environ: Mapping[str, str] | None = None,
 ) -> Settings:
+    """Собирает настройки из окружения, .env и config.toml.
+
+    Вызывает ConfigError, если нет токена, секрет записан в config.toml или параметр неизвестен.
+    """
+    # Переменные окружения важнее файла .env.
     env = dict(os.environ if environ is None else environ)
     for key, value in _read_dotenv(env_path).items():
         env.setdefault(key, value)
 
+    # config.toml: без секретов и незнакомых параметров.
     raw: dict[str, object] = {}
     if config_path.is_file():
         try:
@@ -142,6 +157,7 @@ def load_settings(
     if unknown:
         raise ConfigError(f"Неизвестные параметры в {config_path}: {', '.join(sorted(unknown))}")
 
+    # Для каждого параметра: окружение, затем config.toml, иначе значение по умолчанию.
     values: dict[str, object] = {}
     for f in fields(Settings):
         env_key = f.name.upper()

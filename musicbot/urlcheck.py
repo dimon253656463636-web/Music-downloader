@@ -18,10 +18,12 @@ MAX_URL_LENGTH = 2048
 ALLOWED_PORTS: tuple[int, ...] = (80, 443)
 
 _URL_RE = re.compile(r"https?://[^\s<>\"'«»]+", re.IGNORECASE)
+#: Знаки, которые прилипают к ссылке в конце предложения.
 _TRAILING = ".,;:!?)]}…'\""
 
 
 def extract_urls(text: str | None) -> list[str]:
+    """Находит ссылки в тексте и убирает прилипшие к ним знаки препинания (SR-IN-01)."""
     urls = []
     for match in _URL_RE.finditer(text or ""):
         url = match.group(0).rstrip(_TRAILING)
@@ -31,7 +33,7 @@ def extract_urls(text: str | None) -> list[str]:
 
 
 def is_public_ip(value: str | ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """Разрешены только глобальные unicast-адреса (SR-VAL-03)."""
+    """Проверяет, что адрес публичный; внутренние и зарезервированные запрещены (SR-VAL-03)."""
     try:
         ip = ipaddress.ip_address(value)
     except ValueError:
@@ -47,12 +49,13 @@ def is_public_ip(value: str | ipaddress.IPv4Address | ipaddress.IPv6Address) -> 
 
 
 def host_matches(host: str, domains: Iterable[str]) -> bool:
-    """Совпадение домена или любого его поддомена."""
+    """Проверяет, что host — один из доменов или его поддомен."""
     host = host.lower().rstrip(".")
     return any(host == d or host.endswith("." + d) for d in domains)
 
 
 def normalize_domain(value: str) -> str | None:
+    """Приводит ввод владельца (домен или ссылку) к имени домена; None — домена в нём нет."""
     value = value.strip()
     if not value:
         return None
@@ -65,7 +68,10 @@ def normalize_domain(value: str) -> str | None:
 
 
 def check_url_syntax(raw: str, allowed_ports: Collection[int] | None = ALLOWED_PORTS) -> URL:
-    """Схема, длина, порт, учётные данные и IP-литералы. Ошибка: E-URL-INVALID."""
+    """Проверяет схему, длину, порт, логин в ссылке и IP-адрес; возвращает разобранную ссылку.
+
+    Вызывает E-URL-INVALID, если ссылка недопустима (SR-VAL-01, SR-VAL-02).
+    """
     if len(raw) > MAX_URL_LENGTH:
         raise BotError("E-URL-INVALID", "url too long")
     try:
@@ -95,6 +101,7 @@ def check_url_syntax(raw: str, allowed_ports: Collection[int] | None = ALLOWED_P
 
 
 def check_host_policy(host: str, banned: Iterable[str], streaming: Iterable[str]) -> None:
+    """Вызывает E-URL-BLOCKED для заблокированных доменов и E-SRC-PROTECTED для стриминговых сервисов."""
     if host_matches(host, banned):
         raise BotError("E-URL-BLOCKED", f"banned domain {host}")
     if host_matches(host, streaming):
@@ -108,7 +115,10 @@ def classify(
     banned: Iterable[str],
     streaming: Iterable[str],
 ) -> tuple[URL, SourceAdapter]:
-    """Шаг 3 жизненного цикла задачи: локальные проверки и выбор адаптера."""
+    """Проверяет ссылку без запросов в сеть и выбирает источник (SRS 3.2, шаг 3).
+
+    Вызывает E-SRC-UNSUPPORTED, если подходящего источника нет.
+    """
     url = check_url_syntax(raw)
     check_host_policy(url.raw_host or "", banned, streaming)
     adapter = registry.match(url)

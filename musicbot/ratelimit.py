@@ -17,12 +17,18 @@ HOUR = 60 * 60.0
 
 
 class RateLimiter:
+    """Считает запросы и нарушения пользователей по журналу событий в базе."""
+
     def __init__(self, storage: Storage, settings: Settings) -> None:
+        """Запоминает хранилище и лимиты из настроек."""
         self._storage = storage
         self._settings = settings
 
     async def check_and_count(self, user_id: int) -> None:
-        """Проверяет лимиты (скользящие окна 1 минута и 24 часа) и учитывает запрос. Ошибка: E-RATE."""
+        """Проверяет лимиты за минуту и за 24 часа и учитывает запрос (SR-LIM-02).
+
+        Вызывает E-RATE с числом секунд ожидания, если лимит превышен.
+        """
         now = self._storage.now()
         for window, limit in ((MINUTE, self._settings.rate_per_min), (DAY, self._settings.rate_per_day)):
             count, oldest = await self._storage.rate_window(user_id, "request", now - window)
@@ -32,7 +38,7 @@ class RateLimiter:
         await self._storage.add_rate_event(user_id, "request")
 
     async def register_violation(self, user_id: int) -> bool:
-        """Учитывает нарушение (E-RATE, E-BUSY, E-QUEUE-FULL); возвращает True, если пользователь заблокирован."""
+        """Учитывает нарушение (E-RATE, E-BUSY, E-QUEUE-FULL); True — пользователь временно заблокирован (SR-LIM-04)."""
         await self._storage.add_rate_event(user_id, "violation")
         count, _ = await self._storage.rate_window(user_id, "violation", self._storage.now() - HOUR)
         if count < self._settings.violations_per_hour:

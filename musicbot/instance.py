@@ -8,12 +8,18 @@ from typing import IO
 
 
 class SingleInstance:
+    """Блокировка файла, которую может держать только один процесс."""
+
     def __init__(self, path: Path) -> None:
+        """Запоминает путь к файлу блокировки; сама блокировка берётся в acquire()."""
         self._path = path
         self._fh: IO[str] | None = None
 
     def acquire(self) -> bool:
-        """Берёт блокировку файла; она снимается сама при завершении процесса."""
+        """Берёт блокировку; False — её уже держит другой процесс.
+
+        Блокировка снимается сама при завершении процесса, даже аварийном.
+        """
         self._path.parent.mkdir(parents=True, exist_ok=True)
         fh = self._path.open("a+")
         try:
@@ -33,6 +39,7 @@ class SingleInstance:
         return True
 
     def release(self) -> None:
+        """Снимает блокировку."""
         if self._fh is not None:
             self._fh.close()
             self._fh = None

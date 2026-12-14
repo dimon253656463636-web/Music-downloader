@@ -1,3 +1,8 @@
+"""Точка входа: python -m musicbot.
+
+Читает настройки, не даёт запустить вторую копию и перезапускает бота после сбоев.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -23,7 +28,7 @@ STARTUP_LOG = Path("data") / "logs" / "startup.log"
 
 
 def _report(message: str) -> None:
-    """Ошибка до настройки логов: в консоль, а без консоли (pythonw.exe) — в data/logs/startup.log."""
+    """Сообщает об ошибке до настройки логов: в консоль, а без неё (pythonw.exe) — в data/logs/startup.log."""
     if sys.stderr is not None:
         print(message, file=sys.stderr)
         return
@@ -33,6 +38,10 @@ def _report(message: str) -> None:
 
 
 def run_with_restarts(settings: Settings) -> int:
+    """Запускает бота и перезапускает его после сбоев с растущей паузой (RESTART_DELAYS_S).
+
+    Возвращает код завершения: 0 — обычная остановка, 2 — Telegram отклонил токен (перезапуск не поможет).
+    """
     failures = 0
     while True:
         started = time.monotonic()
@@ -58,6 +67,7 @@ def run_with_restarts(settings: Settings) -> int:
 
 
 def main() -> int:
+    """Готовит запуск: настройки, защита от второй копии, логи. Возвращает код завершения процесса."""
     try:
         settings = load_settings()
     except ConfigError as exc:

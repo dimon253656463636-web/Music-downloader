@@ -9,7 +9,7 @@ import logging.handlers
 import sys
 
 from aiogram import Bot, Dispatcher
-from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
+from aiogram.types import BotCommandScopeAllPrivateChats, BotCommandScopeDefault
 
 from .config import Settings
 from .context import AppContext
@@ -28,18 +28,20 @@ from .urlcheck import check_host_policy
 
 log = logging.getLogger("musicbot")
 
+#: Как часто выполняется уборка, секунды.
 MAINTENANCE_INTERVAL_S = 600
-USER_COMMANDS = ("start", "help", "sources", "cancel", "lang", "delete_my_data")
 
 
 class SecretFilter(logging.Filter):
-    """SR-NF-09: секреты не попадают в логи."""
+    """Фильтр логов: заменяет секреты на *** (SR-NF-09)."""
 
     def __init__(self, secrets: list[str]) -> None:
+        """Запоминает секреты, пропуская незаданные."""
         super().__init__()
         self._secrets = [s for s in secrets if s]
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Вычищает секреты из записи; сама запись всегда остаётся в логе."""
         message = record.getMessage()
         if any(s in message for s in self._secrets):
             for secret in self._secrets:
@@ -49,6 +51,7 @@ class SecretFilter(logging.Filter):
 
 
 def setup_logging(settings: Settings) -> None:
+    """Настраивает логи: файл data/logs/bot.log с ежедневной ротацией и консоль, если она есть (SR-NF-12)."""
     settings.log_dir.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     secret_filter = SecretFilter([settings.bot_token, settings.jamendo_client_id])
@@ -71,15 +74,15 @@ def setup_logging(settings: Settings) -> None:
     logging.getLogger("aiogram.event").setLevel(logging.WARNING)
 
 
-async def _set_commands(bot: Bot, i18n: I18n) -> None:
-    for lang in i18n.languages:
-        commands = [BotCommand(command=c, description=i18n.t(lang, f"commands.{c}")) for c in USER_COMMANDS]
-        await bot.set_my_commands(
-            commands, scope=BotCommandScopeAllPrivateChats(), language_code=None if lang == "en" else lang
-        )
+async def _clear_commands(bot: Bot, i18n: I18n) -> None:
+    """Удаляет меню команд, в том числе заданные раньше: бот управляется кнопками (keyboards.py)."""
+    for scope in (BotCommandScopeAllPrivateChats(), BotCommandScopeDefault()):
+        for code in (None, *i18n.languages):
+            await bot.delete_my_commands(scope=scope, language_code=code)
 
 
 async def _notify_owner(ctx: AppContext, bot: Bot, key: str) -> None:
+    """Отправляет владельцу сообщение из каталога; ошибки отправки не мешают запуску бота (SR-ADM-04)."""
     if not ctx.settings.owner_id:
         return
     owner = await ctx.storage.get_user(ctx.settings.owner_id)
@@ -88,7 +91,7 @@ async def _notify_owner(ctx: AppContext, bot: Bot, key: str) -> None:
 
 
 async def _notify_interrupted(ctx: AppContext, bot: Bot) -> None:
-    """SR-NF-05: пользователи прерванных перезапуском задач получают E-RESTART."""
+    """Сообщает пользователям, что их задачи прервал перезапуск: E-RESTART (SR-NF-05)."""
     for job in await ctx.storage.take_interrupted_jobs():
         try:
             await tg_call(lambda: bot.send_message(job.user_id, ctx.i18n.error(job.language, "E-RESTART")))
@@ -97,6 +100,7 @@ async def _notify_interrupted(ctx: AppContext, bot: Bot) -> None:
 
 
 async def _maintenance(ctx: AppContext) -> None:
+    """Раз в 10 минут удаляет старые временные каталоги и записи базы старше срока хранения."""
     while True:
         await asyncio.sleep(MAINTENANCE_INTERVAL_S)
         try:
@@ -109,23 +113,28 @@ async def _maintenance(ctx: AppContext) -> None:
 
 
 def build_dispatcher(ctx: AppContext) -> Dispatcher:
-    """Диспетчер и роутеры создаются заново при каждом запуске (в том числе после перезапуска в том же процессе)."""
+    """Собирает диспетчер aiogram: middleware, обработчики владельца и пользователей.
+
+    Создаётся заново при каждом запуске, в том числе после перезапуска в том же процессе.
+    """
     dp = Dispatcher(ctx=ctx)
     middleware = UserContextMiddleware()
     dp.message.outer_middleware(middleware)
     dp.callback_query.outer_middleware(middleware)
     if ctx.settings.owner_id:
-        dp.include_router(create_admin_router(ctx.settings.owner_id))
+        dp.include_router(create_admin_router(ctx.settings.owner_id, ctx.i18n))
     else:
         log.warning("OWNER_ID не задан: команды администратора недоступны")
-    dp.include_router(create_user_router())
+    dp.include_router(create_user_router(ctx.i18n))
     return dp
 
 
 async def run(settings: Settings) -> None:
+    """Создаёт все части бота, подключается к Telegram и принимает сообщения до остановки."""
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     settings.tmp_dir.mkdir(parents=True, exist_ok=True)
 
+    # Создать все части бота; каждая существует в одном экземпляре.
     storage = await Storage.open(settings.db_path)
     i18n = I18n()
     registry = SourceRegistry.discover(settings)
@@ -152,22 +161,26 @@ async def run(settings: Settings) -> None:
     dp = build_dispatcher(ctx)
     background: list[asyncio.Task[None]] = []
     try:
+        # Убрать следы прошлого запуска.
         await http.start()
         removed = jobs.cleanup_tmp(max_age_s=None)
         if removed:
             log.info("Удалены временные каталоги прошлого запуска: %s", removed)
         await storage.purge(storage.now() - settings.log_retention_days * 86400)
+        # Первый запрос к Telegram: без сети или с неверным токеном запуск прервётся здесь.
         me = await bot.get_me()
         log.info("Бот @%s запущен", me.username)
-        await _set_commands(bot, i18n)
+        await _clear_commands(bot, i18n)
         if not media.available():
             log.critical("Не найдены ffmpeg/ffprobe (%s, %s)", settings.ffmpeg_path, settings.ffprobe_path)
             await _notify_owner(ctx, bot, "admin.ffmpeg_missing")
+        # Запустить очередь, фоновые дела и приём сообщений.
         jobs.start()
         background.append(asyncio.create_task(_notify_interrupted(ctx, bot)))
         background.append(asyncio.create_task(_maintenance(ctx)))
         await dp.start_polling(bot, allowed_updates=["message", "callback_query"])
     finally:
+        # Остановить всё в обратном порядке, даже если запуск не удался.
         for task in background:
             task.cancel()
         await asyncio.gather(*background, return_exceptions=True)

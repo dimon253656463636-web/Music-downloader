@@ -27,7 +27,7 @@ AUTHOR_MAX = 200
 
 
 def file_name_from_url(url: URL) -> str | None:
-    """Имя файла Commons (без пространства имён) или None, если ссылка не на аудиофайл."""
+    """Возвращает имя аудиофайла Commons из ссылки или None, если ссылка не на аудиофайл."""
     host = (url.raw_host or "").lower()
     parts = [p for p in url.path.split("/") if p]
     name: str | None = None
@@ -49,7 +49,7 @@ def file_name_from_url(url: URL) -> str | None:
 
 
 def _plain(value: Any) -> str | None:
-    """Значение extmetadata без HTML-разметки."""
+    """Возвращает значение extmetadata без HTML-разметки."""
     if isinstance(value, dict):
         value = value.get("value")
     if not value:
@@ -59,15 +59,19 @@ def _plain(value: Any) -> str | None:
 
 
 class WikimediaCommonsAdapter(SourceAdapter):
+    """Источник Wikimedia Commons."""
+
     name = "wikimedia"
     title_key = "sources.wikimedia"
     priority = 10
     mark_unknown_license = True
 
     def matches(self, url: URL) -> bool:
+        """Проверяет, что ссылка ведёт на аудиофайл Commons."""
         return file_name_from_url(url) is not None
 
     async def resolve(self, url: URL, http: SafeHttp) -> TrackInfo:
+        """Находит файл и его данные через MediaWiki API. Вызывает E-FMT, если файла нет или это не аудио."""
         name = file_name_from_url(url)
         if name is None:
             raise BotError("E-SRC-UNSUPPORTED", "not a Commons audio file url")

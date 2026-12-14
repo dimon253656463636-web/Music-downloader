@@ -1,3 +1,5 @@
+"""Источник Wikimedia Commons: виды ссылок, автор и лицензия, отказ для видео."""
+
 import pytest
 from yarl import URL
 
@@ -36,11 +38,15 @@ VIDEO = {
 
 
 class StubHttp:
+    """Заглушка HTTP-клиента: возвращает заранее заданный ответ API и запоминает запросы."""
+
     def __init__(self, response):
+        """Запоминает ответ, который вернёт get_json()."""
         self.response = response
         self.requested = []
 
     async def get_json(self, url, **_):
+        """Записывает адрес запроса и возвращает заданный ответ."""
         self.requested.append(URL(url))
         return self.response
 
@@ -48,32 +54,46 @@ class StubHttp:
 @pytest.mark.parametrize(
     "link,name",
     [
-        ("https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg", "Gymnopedie No. 1..ogg"),
-        ("https://commons.m.wikimedia.org/wiki/File:A_b.flac", "A b.flac"),
-        ("https://ru.wikipedia.org/wiki/%D0%A4%D0%B0%D0%B9%D0%BB:Song.oga", "Song.oga"),
-        ("https://commons.wikimedia.org/w/index.php?title=File:Song.wav&oldid=1", "Song.wav"),
-        ("https://upload.wikimedia.org/wikipedia/commons/b/b7/Gymnopedie_No._1..ogg", "Gymnopedie No. 1..ogg"),
-        ("https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Song.flac/Song.flac.mp3", "Song.flac"),
+        pytest.param(
+            "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg", "Gymnopedie No. 1..ogg", id="commons-file-page"
+        ),
+        pytest.param("https://commons.m.wikimedia.org/wiki/File:A_b.flac", "A b.flac", id="mobile-site"),
+        pytest.param("https://ru.wikipedia.org/wiki/%D0%A4%D0%B0%D0%B9%D0%BB:Song.oga", "Song.oga", id="russian-wikipedia"),
+        pytest.param("https://commons.wikimedia.org/w/index.php?title=File:Song.wav&oldid=1", "Song.wav", id="old-page-version"),
+        pytest.param(
+            "https://upload.wikimedia.org/wikipedia/commons/b/b7/Gymnopedie_No._1..ogg",
+            "Gymnopedie No. 1..ogg",
+            id="direct-file-link",
+        ),
+        pytest.param(
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Song.flac/Song.flac.mp3",
+            "Song.flac",
+            id="converted-copy-link",
+        ),
     ],
 )
 def test_file_name_from_url(link, name):
+    """File name is extracted from a Wikimedia link."""
     assert file_name_from_url(URL(link)) == name
 
 
 @pytest.mark.parametrize(
     "link",
     [
-        "https://commons.wikimedia.org/wiki/File:Picture.jpg",
-        "https://commons.wikimedia.org/wiki/Main_Page",
-        "https://upload.wikimedia.org/wikipedia/en/b/b7/Local_fair_use.ogg",  # локальные файлы Википедии — не Commons
-        "https://en.wikipedia.org/wiki/Erik_Satie",
+        pytest.param("https://commons.wikimedia.org/wiki/File:Picture.jpg", id="picture"),
+        pytest.param("https://commons.wikimedia.org/wiki/Main_Page", id="main-page"),
+        # локальные файлы Википедии — не Commons
+        pytest.param("https://upload.wikimedia.org/wikipedia/en/b/b7/Local_fair_use.ogg", id="local-wikipedia-file"),
+        pytest.param("https://en.wikipedia.org/wiki/Erik_Satie", id="article-not-file"),
     ],
 )
 def test_not_commons_audio(link):
+    """Non-audio and non-Commons links are not taken by this source."""
     assert file_name_from_url(URL(link)) is None
 
 
 async def test_resolve_commons_file():
+    """File info comes from the Commons API: link, title, author, licence."""
     http = StubHttp(GYMNOPEDIE)
     info = await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg"), http)
     assert http.requested[0].host == "commons.wikimedia.org"
@@ -87,12 +107,14 @@ async def test_resolve_commons_file():
 
 
 async def test_missing_file():
+    """Missing Commons file gives 'no audio file found'."""
     with pytest.raises(BotError) as err:
         await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Nope.ogg"), StubHttp(MISSING))
     assert err.value.code == "E-FMT"
 
 
 async def test_video_rejected():
+    """Video file is refused."""
     with pytest.raises(BotError) as err:
         await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Clip.ogg"), StubHttp(VIDEO))
     assert err.value.code == "E-FMT"

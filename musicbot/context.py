@@ -1,3 +1,5 @@
+"""Общий контекст: объекты, которые создаются один раз при запуске и нужны всем обработчикам."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

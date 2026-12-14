@@ -26,9 +26,11 @@ log = logging.getLogger(__name__)
 
 MAX_REDIRECTS = 3
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+#: Типы, с которыми серверы отдают аудио, кроме audio/*.
 AUDIO_CONTENT_TYPES = frozenset(
     {"application/ogg", "application/octet-stream", "binary/octet-stream", "application/x-flac", "video/ogg"}
 )
+#: Размер порции при чтении ответа.
 CHUNK_SIZE = 64 * 1024
 
 T = TypeVar("T")
@@ -43,17 +45,24 @@ class TransientHttpError(Exception):
 
 
 class GuardedResolver(AbstractResolver):
+    """Оборачивает inner-резолвер и отбрасывает непубличные адреса."""
+
     def __init__(
         self,
         inner: AbstractResolver | None = None,
         ip_check: Callable[[str], bool] = is_public_ip,
     ) -> None:
+        """Запоминает исходный резолвер и функцию проверки IP (в тестах её подменяют)."""
         self._inner = inner or ThreadedResolver()
         self._ip_check = ip_check
 
     async def resolve(
         self, host: str, port: int = 0, family: socket.AddressFamily = socket.AF_INET
     ) -> list[ResolveResult]:
+        """Резолвит host и проверяет каждый IP (SR-VAL-03).
+
+        Вызывает UnsafeAddressError, если хотя бы один адрес непубличный или адресов нет.
+        """
         infos = await self._inner.resolve(host, port, family)
         bad = [info["host"] for info in infos if not self._ip_check(info["host"])]
         if bad or not infos:
@@ -61,10 +70,12 @@ class GuardedResolver(AbstractResolver):
         return infos
 
     async def close(self) -> None:
+        """Закрывает исходный резолвер."""
         await self._inner.close()
 
 
 def _is_unsafe(exc: BaseException) -> bool:
+    """Ищет UnsafeAddressError в цепочке исключений: aiohttp может обернуть его в своё."""
     seen = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
@@ -76,6 +87,7 @@ def _is_unsafe(exc: BaseException) -> bool:
 
 
 def _check_audio_content_type(content_type: str | None) -> None:
+    """Вызывает E-FMT, если заголовок Content-Type говорит, что это не аудио."""
     if not content_type:
         return
     mime = content_type.split(";", 1)[0].strip().lower()
@@ -85,6 +97,7 @@ def _check_audio_content_type(content_type: str | None) -> None:
 
 
 def _check_status(resp: aiohttp.ClientResponse) -> None:
+    """Проверяет код ответа: 5xx и 429 можно повторить, остальные ошибки — E-DL-FAIL."""
     if resp.status >= 500 or resp.status == 429:
         raise TransientHttpError(f"HTTP {resp.status}")
     if resp.status >= 400:
@@ -92,6 +105,8 @@ def _check_status(resp: aiohttp.ClientResponse) -> None:
 
 
 class SafeHttp:
+    """HTTP-клиент, через который идут все запросы к источникам (SR-NF-08)."""
+
     def __init__(
         self,
         *,
@@ -104,6 +119,7 @@ class SafeHttp:
         allowed_ports: Collection[int] | None = ALLOWED_PORTS,
         resolver: AbstractResolver | None = None,
     ) -> None:
+        """Запоминает параметры; host_check проверяет домен на каждом перенаправлении."""
         self._user_agent = user_agent
         self._timeout = aiohttp.ClientTimeout(sock_connect=connect_timeout_s, sock_read=read_timeout_s)
         self._retries = retries
@@ -114,6 +130,7 @@ class SafeHttp:
         self._session: aiohttp.ClientSession | None = None
 
     async def start(self) -> None:
+        """Открывает HTTP-сессию с безопасным резолвером."""
         if self._session is None:
             connector = aiohttp.TCPConnector(resolver=self._resolver or GuardedResolver(), limit=10)
             self._session = aiohttp.ClientSession(
@@ -124,13 +141,14 @@ class SafeHttp:
             )
 
     async def close(self) -> None:
+        """Закрывает HTTP-сессию."""
         if self._session is not None:
             await self._session.close()
             self._session = None
 
     @asynccontextmanager
     async def _open(self, url: str | URL) -> AsyncIterator[aiohttp.ClientResponse]:
-        """GET с ручной обработкой перенаправлений: проверки повторяются на каждом шаге."""
+        """Выполняет GET, проходя перенаправления вручную: проверки повторяются на каждом шаге (SR-VAL-04)."""
         if self._session is None:
             await self.start()
         assert self._session is not None
@@ -163,6 +181,7 @@ class SafeHttp:
         raise BotError("E-DL-FAIL", "too many redirects")
 
     async def _with_retries(self, attempt: Callable[[], Awaitable[T]], retries: int | None = None) -> T:
+        """Повторяет попытку при временных сбоях, удваивая паузу (SR-DL-03). Вызывает E-DL-FAIL, если не помогло."""
         retries = self._retries if retries is None else retries
         delay = self._backoff_s
         for number in range(retries + 1):
@@ -179,7 +198,10 @@ class SafeHttp:
         raise AssertionError("unreachable")
 
     async def get_json(self, url: str | URL, *, max_bytes: int = 5 * 1024 * 1024) -> Any:
+        """Запрашивает JSON с лимитом размера. Вызывает E-DL-FAIL, если ответ слишком большой или повреждён."""
+
         async def attempt() -> Any:
+            """Одна попытка запроса."""
             async with self._open(url) as resp:
                 _check_status(resp)
                 body = bytearray()
@@ -204,9 +226,13 @@ class SafeHttp:
         audio_only: bool = True,
         retries: int | None = None,
     ) -> int:
-        """Потоковая загрузка с лимитом размера; лимит проверяется и без Content-Length."""
+        """Скачивает файл потоком в dest и возвращает его размер (SR-DL-01, SR-DL-02).
+
+        Вызывает E-SIZE-SOURCE при превышении max_bytes, даже если сервер не сообщил размер.
+        """
 
         async def attempt() -> int:
+            """Одна попытка скачивания; файл каждый раз записывается заново."""
             async with self._open(url) as resp:
                 _check_status(resp)
                 if audio_only:
