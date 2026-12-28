@@ -9,10 +9,10 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from ..context import AppContext
 from ..i18n import pick_language
-from ..keyboards import button_texts
+from ..keyboards import OWNER_ROWS, USER_ROWS, button_texts
 
-# Доступна заблокированным (командой или кнопкой): справка с контактом для обращений.
-ALLOWED_WHEN_BANNED = frozenset({"/help"})
+# Справка и связь с владельцем доступны и при блокировке.
+ALLOWED_WHEN_BANNED = frozenset({"/help", "/contact"})
 
 
 def command_of(text: str | None) -> str | None:
@@ -23,10 +23,25 @@ def command_of(text: str | None) -> str | None:
 
 
 def _allowed_when_banned(ctx: AppContext, text: str | None) -> bool:
-    """Проверяет, доступно ли сообщение заблокированному пользователю: только справка."""
+    """Проверяет, доступно ли сообщение заблокированному пользователю: справка и связь с владельцем."""
+    if command_of(text) == "/start" and text and text.split()[1:] == ["contact"]:
+        return True
     if command_of(text) in ALLOWED_WHEN_BANNED:
         return True
-    return text in button_texts(ctx.i18n, "help")
+    return text in button_texts(ctx.i18n, "help") or text in button_texts(ctx.i18n, "complaint")
+
+
+def is_complaint_reply(message: Message, ctx: AppContext) -> bool:
+    """Владелец получит только ответ на запрос этого бота, даже после смены языка."""
+    prompt = message.reply_to_message
+    return bool(
+        prompt
+        and prompt.from_user
+        and prompt.from_user.id == message.bot.id
+        and prompt.text in ctx.i18n.variants("contact.prompt")
+        and not command_of(message.text)
+        and not any(message.text in button_texts(ctx.i18n, key) for row in USER_ROWS + OWNER_ROWS[:1] for key in row)
+    )
 
 
 class UserContextMiddleware(BaseMiddleware):
@@ -53,7 +68,11 @@ class UserContextMiddleware(BaseMiddleware):
         user = await ctx.storage.touch_user(user_tg.id, pick_language(user_tg.language_code))
         lang = user.language or pick_language(user_tg.language_code)
         if user.is_banned(ctx.storage.now()):
-            if isinstance(event, Message) and not _allowed_when_banned(ctx, event.text):
+            if (
+                isinstance(event, Message)
+                and not _allowed_when_banned(ctx, event.text)
+                and not is_complaint_reply(event, ctx)
+            ):
                 await event.answer(ctx.i18n.error(lang, "E-BANNED"))
                 return None
             if isinstance(event, CallbackQuery):

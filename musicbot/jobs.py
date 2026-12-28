@@ -7,9 +7,10 @@ import logging
 import shutil
 import time
 from collections import deque
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import FSInputFile, InlineKeyboardMarkup
@@ -42,7 +43,7 @@ STALE_TMP_AGE_S = 3600
 
 @dataclass(eq=False)
 class Job:
-    """Одна задача: ссылка пользователя от приёма до отправки файла, отказа или отмены."""
+    """Одна задача: ссылка пользователя от приёма до отправки файла или отказа."""
 
     user_id: int
     chat_id: int
@@ -56,13 +57,12 @@ class Job:
     ready: asyncio.Event = field(default_factory=asyncio.Event)
     #: Выполняющаяся asyncio-задача; None, пока ссылка ждёт в очереди.
     task: asyncio.Task[None] | None = None
-    #: Код причины отмены: None — отмена пользователем, иначе код ошибки (E-BANNED, E-URL-BLOCKED).
-    cancel_code: str | None = None
-    cancelled: bool = False
+    #: Если запрос заблокирован, содержит E-BANNED или E-URL-BLOCKED.
+    block_code: str | None = None
 
 
 class JobManager:
-    """Очередь задач: принимает ссылки, выполняет их параллельно в WORKERS обработчиков и отменяет."""
+    """Очередь задач: принимает ссылки, распределяет их между WORKERS обработчиками."""
 
     def __init__(
         self,
@@ -73,6 +73,7 @@ class JobManager:
         media: Media,
         i18n: I18n,
         settings: Settings,
+        report: Callable[[str], None] | None = None,
     ) -> None:
         """Запоминает зависимости и создаёт пустую очередь; обработчики запускает start()."""
         self._bot = bot
@@ -81,6 +82,7 @@ class JobManager:
         self._media = media
         self._i18n = i18n
         self._settings = settings
+        self._report = report
         #: Показанные пользователям списки треков.
         self.menus = TrackMenus()
         self._pending: deque[Job] = deque()  # ждут в очереди
@@ -88,7 +90,6 @@ class JobManager:
         self._running = 0
         self._has_work = asyncio.Event()
         self._workers: list[asyncio.Task[None]] = []
-        self._closing = False
 
     # --- состояние ---
 
@@ -142,42 +143,29 @@ class JobManager:
         """Разрешает выполнять задачу: пользователь уже получил подтверждение приёма."""
         job.ready.set()
 
-    # --- отмена ---
+    # --- применение блокировок владельца ---
 
-    async def cancel_user(self, user_id: int, code: str | None = None) -> bool:
-        """Отменяет текущую задачу пользователя; False — отменять нечего."""
+    async def block_user_job(self, user_id: int) -> bool:
+        """При блокировке пользователя снимает его задание с обработки (SR-ADM-05)."""
         job = self._active.get(user_id)
         if job is None:
             return False
-        await self._cancel(job, code)
+        await self._block(job, "E-BANNED")
         return True
 
-    async def cancel_job(self, user_id: int, job_id: int) -> bool:
-        """Отменяет задачу с указанным номером; False — она уже завершена или чужая."""
-        job = self._active.get(user_id)
-        if job is None or job.id != job_id:
-            return False
-        await self._cancel(job, None)
-        return True
-
-    async def cancel_domain(self, domain: str, code: str = "E-URL-BLOCKED") -> int:
-        """Отменяет все задачи с этим доменом и возвращает их число (SR-ADM-05)."""
+    async def block_domain_jobs(self, domain: str) -> int:
+        """Применяет блокировку домена ко всем его заданиям, включая очередь."""
         jobs = [j for j in self._active.values() if host_matches(j.url.raw_host or "", [domain])]
         for job in jobs:
-            await self._cancel(job, code)
+            await self._block(job, "E-URL-BLOCKED")
         return len(jobs)
 
-    async def _cancel(self, job: Job, code: str | None) -> None:
-        """Отменяет задачу: из очереди убирает сразу, выполняющуюся прерывает.
-
-        code — причина для пользователя (например, E-BANNED) или None, если он отменил задачу сам.
-        """
-        if job.cancelled:
+    async def _block(self, job: Job, code: str) -> None:
+        """Убирает задание из очереди или прерывает его обработку по причине блокировки."""
+        if job.block_code is not None:
             return
-        job.cancelled = True
-        job.cancel_code = code
+        job.block_code = code
         if job in self._pending:
-            self._pending.remove(job)
             self.release(job)
             await self._finish(job, "cancelled", code)
         elif job.task is not None:
@@ -196,7 +184,6 @@ class JobManager:
 
         В базе задачи остаются незавершёнными, поэтому при следующем запуске пользователи получат E-RESTART.
         """
-        self._closing = True
         for worker in self._workers:
             worker.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
@@ -205,7 +192,7 @@ class JobManager:
     async def _worker(self) -> None:
         """Обработчик очереди: берёт задачи по одной и ждёт завершения каждой.
 
-        Задача выполняется отдельно, поэтому её отмена или сбой не останавливает обработчик (SR-NF-04).
+        Задача выполняется отдельно, поэтому её блокировка или сбой не останавливает обработчик (SR-NF-04).
         """
         while True:
             while not self._pending:
@@ -215,10 +202,10 @@ class JobManager:
             self._running += 1
             try:
                 await job.ready.wait()
-                # Отменили, пока обработчик ждал подтверждения приёма.
-                if job.cancelled:
+                # Заблокировали, пока обработчик ждал подтверждения приёма.
+                if job.block_code is not None:
                     self.release(job)
-                    await self._finish(job, "cancelled", job.cancel_code)
+                    await self._finish(job, "cancelled", job.block_code)
                     continue
                 job.task = asyncio.create_task(self._run(job), name=f"job-{job.id}")
                 await asyncio.wait({job.task})
@@ -236,21 +223,21 @@ class JobManager:
         return self._settings.tmp_dir / f"job-{job.id}"
 
     async def _run(self, job: Job) -> None:
-        """Выполняет задачу и обрабатывает любой её исход: успех, ошибку или отмену.
+        """Выполняет задачу и обрабатывает любой её исход: успех, ошибку или блокировку.
 
         Временные файлы удаляются всегда (SR-DL-04).
         """
         tmp = self.job_dir(job)
-        tmp.mkdir(parents=True, exist_ok=True)
         try:
+            tmp.mkdir(parents=True, exist_ok=True)
             await self._pipeline(job, tmp)
         except asyncio.CancelledError:
-            # Остановка бота, а не отмена: задача остаётся в базе незавершённой.
-            if self._closing and not job.cancelled:
-                log.info("job %s: прервана остановкой бота", job.id)
+            # При остановке процесса задание останется для уведомления после запуска.
+            if job.block_code is None:
+                log.info("job %s: обработка прервана", job.id)
                 raise
-            log.info("job %s: отменена (%s)", job.id, job.cancel_code or "пользователем")
-            await self._finish(job, "cancelled", job.cancel_code)
+            log.info("job %s: блокировка (%s)", job.id, job.block_code)
+            await self._finish(job, "cancelled", job.block_code)
         except TrackChoice as choice:
             log.info("job %s: альбом, %s треков на выбор", job.id, len(choice.options))
             await self._offer_tracks(job, choice)
@@ -259,6 +246,8 @@ class JobManager:
             await self._finish(job, "failed", exc.code, **exc.params)
         except Exception:
             log.exception("job %s: непредвиденная ошибка", job.id)
+            if self._report:
+                self._report("admin.job_failure")
             await self._finish(job, "failed", "E-INTERNAL")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -288,36 +277,42 @@ class JobManager:
         if info.size is not None and info.size > s.max_source_bytes:
             raise BotError("E-SIZE-SOURCE", f"declared size {info.size}")
 
-        # 2. Скачать файл.
+        # 2–3. Обложка не зависит от аудио. Обе операции должны закончиться до очистки tmp.
         await self._set_stage(job, "downloading", "status.downloading")
         source = tmp / "source"
-        size = await self._http.download(
-            info.url,
-            source,
-            max_bytes=s.max_source_bytes,
-            timeout_s=s.download_timeout_s,
-            audio_only=info.check_content_type,
-        )
-        log.info("job %s: скачано %s байт", job.id, size)
-
-        # 3. Убедиться, что это аудио, и получить обложку.
-        probe = await self._media.probe(source)
-        cover = await self._fetch_cover(job, info, tmp)
+        cover_task = asyncio.create_task(self._fetch_cover(job, info, tmp)) if info.thumbnail_url else None
+        try:
+            size = await self._http.download(
+                info.url,
+                source,
+                max_bytes=s.max_source_bytes,
+                timeout_s=s.download_timeout_s,
+                audio_only=info.check_content_type,
+            )
+            log.info("job %s: скачано %s байт", job.id, size)
+            probe = await self._media.probe(source)
+            if probe.is_mp3 and size > s.max_file_bytes:
+                raise BotError("E-SIZE-FILE", f"mp3 source {size} bytes")
+            if not probe.is_mp3 and probe.duration is not None and probe.duration > s.max_duration_min * 60:
+                raise BotError("E-DUR-LONG", f"duration {probe.duration:.0f}s")
+            cover = await cover_task if cover_task else None
+        finally:
+            if cover_task is not None:
+                cover_task.cancel()
+                await asyncio.gather(cover_task, return_exceptions=True)
 
         # 4. Подготовить MP3: готовому записать теги, остальные форматы конвертировать.
         out = tmp / "out.mp3"
         tags = {"title": info.title, "artist": info.artist}
         if probe.is_mp3:
-            if size > s.max_file_bytes:
-                raise BotError("E-SIZE-FILE", f"mp3 source {size} bytes")
             try:
                 await self._media.retag_mp3(source, out, tags, cover)
             except BotError as exc:
                 log.warning("job %s: теги не записаны, отправляю исходный MP3: %s", job.id, exc)
+                with suppress(OSError):
+                    out.unlink(missing_ok=True)
                 out = source
         else:
-            if probe.duration is not None and probe.duration > s.max_duration_min * 60:
-                raise BotError("E-DUR-LONG", f"duration {probe.duration:.0f}s")
             await self._set_stage(job, "converting", "status.converting")
             await self._media.to_mp3(source, out, s.mp3_bitrate, tags, cover)
 
@@ -326,8 +321,17 @@ class JobManager:
         if final_size > s.max_file_bytes:
             raise BotError("E-SIZE-FILE", f"result {final_size} bytes")
 
+        # Исходник больше не нужен даже при повторной отправке. При сбое записи тегов
+        # отправляем сам исходный MP3, поэтому он должен остаться на диске.
+        if out != source:
+            with suppress(OSError):
+                source.unlink()
+
         # 6. Отправить файл и завершить задачу.
-        await self._set_stage(job, "sending", "status.sending", size_bytes=final_size, duration_s=probe.duration)
+        await self._set_stage(
+            job, "sending", "status.sending", size_bytes=final_size, duration_s=probe.duration,
+            title=info.title, artist=info.artist,
+        )
         await self._send_audio(job, out, info, probe.duration, cover)
         await self._finish(job, "done", None)
         log.info("job %s: готово, %s байт", job.id, final_size)
@@ -351,6 +355,10 @@ class JobManager:
         except BotError as exc:
             log.info("job %s: обложка недоступна: %s", job.id, exc)
             return None
+        finally:
+            # В MP3 и в Telegram передаётся только готовая миниатюра.
+            with suppress(OSError):
+                raw.unlink(missing_ok=True)
 
     def _caption(self, job: Job, info: TrackInfo) -> str:
         """Собирает подпись к файлу: источник, лицензия и автор (SR-SND-02)."""
@@ -373,7 +381,7 @@ class JobManager:
             await tg_call(
                 lambda: self._bot.send_audio(
                     chat_id=job.chat_id,
-                    audio=FSInputFile(path, filename=safe_filename(info.artist, info.title)),
+                    audio=FSInputFile(path, filename=safe_filename(info.artist, info.title), chunk_size=256 * 1024),
                     title=info.title,
                     performer=info.artist,
                     duration=int(duration) if duration else None,
@@ -387,11 +395,9 @@ class JobManager:
             raise BotError("E-SEND-FAIL", str(exc)) from exc
 
     async def _finish(self, job: Job, status: str, code: str | None, **params: Any) -> None:
-        """Завершает задачу и показывает пользователю итог: готово, отменено или причину ошибки."""
+        """Завершает задачу и показывает пользователю итог обработки."""
         if status == "done":
             text = self._i18n.t(job.lang, "status.done")
-        elif status == "cancelled" and code is None:
-            text = self._i18n.t(job.lang, "status.cancelled")
         else:
             text = self._i18n.error(job.lang, code or "E-INTERNAL", **{**self._error_params(), **params})
         await self._close(job, status, code, text)
@@ -413,6 +419,8 @@ class JobManager:
             await self._storage.update_job(job.id, status=status, error_code=code, finished_at=self._storage.now())
         except Exception:
             log.exception("job %s: не удалось записать результат", job.id)
+            if self._report:
+                self._report("admin.storage_failure")
         if job.status is not None:
             await job.status.finish(text, markup)
 

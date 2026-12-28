@@ -5,9 +5,11 @@ import pytest
 from musicbot.config import ConfigError, load_settings
 from musicbot.i18n import I18n, pick_language
 
+pytestmark = pytest.mark.unit
+
 
 def test_env_overrides_toml_and_dotenv(tmp_path):
-    """Settings priority: environment > .env > config.toml."""
+    """Число параллельных задач задано в трёх местах → выбрано 5 из переменных окружения"""
     config = tmp_path / "config.toml"
     config.write_text('workers = 3\nstreaming_blocklist = ["A.example"]\n', encoding="utf-8")
     dotenv = tmp_path / ".env"
@@ -19,7 +21,7 @@ def test_env_overrides_toml_and_dotenv(tmp_path):
 
 
 def test_secret_in_toml_rejected(tmp_path):
-    """Bot token in config.toml is refused (secrets belong in .env)."""
+    """Токен записан в config.toml → конфигурация отклонена, секрет нужно хранить в окружении или .env"""
     config = tmp_path / "config.toml"
     config.write_text('bot_token = "123"\n', encoding="utf-8")
     with pytest.raises(ConfigError):
@@ -27,13 +29,13 @@ def test_secret_in_toml_rejected(tmp_path):
 
 
 def test_token_required(tmp_path):
-    """Bot does not start without BOT_TOKEN."""
+    """Нет BOT_TOKEN → запуск без токена запрещён"""
     with pytest.raises(ConfigError):
         load_settings(tmp_path / "none.toml", tmp_path / ".env", environ={})
 
 
 def test_project_config_is_valid(tmp_path):
-    """The project's real config.toml is valid."""
+    """Настройки проекта → файл читается, лимит MP3 равен 50 000 000 байт"""
     from pathlib import Path
 
     settings = load_settings(Path(__file__).parents[1] / "config.toml", tmp_path / ".env", environ={"BOT_TOKEN": "x"})
@@ -41,7 +43,7 @@ def test_project_config_is_valid(tmp_path):
 
 
 def test_catalogs_have_same_keys():
-    """Russian and English texts contain the same messages."""
+    """Русский и английский переводы → совпадают все ключи сообщений"""
     i18n = I18n()
     catalogs = i18n._catalogs
     assert set(catalogs) == {"ru", "en"}
@@ -49,7 +51,7 @@ def test_catalogs_have_same_keys():
 
 
 def test_all_error_codes_translated():
-    """Every error code has a message in both languages."""
+    """Ошибки бота → для каждого кода есть сообщение на обоих языках"""
     i18n = I18n()
     codes = [
         "E-URL-NONE", "E-URL-INVALID", "E-URL-BLOCKED", "E-SRC-UNSUPPORTED", "E-SRC-PROTECTED", "E-SRC-MULTI", "E-SRC-NO-DOWNLOAD",
@@ -63,11 +65,14 @@ def test_all_error_codes_translated():
 
 
 def test_buttons_are_distinct_and_fit_limits():
-    """Button labels are unique and fit Telegram limits."""
+    """Обе раскладки меню → кнопки различимы, подсказка помещается в 64 символа"""
     from musicbot.keyboards import OWNER_ROWS, USER_ROWS
 
     i18n = I18n()
-    keys = [key for row in USER_ROWS + OWNER_ROWS for key in row]
+    keys = {key for row in USER_ROWS + OWNER_ROWS for key in row}
+    for layout in (USER_ROWS, OWNER_ROWS):
+        row_keys = [key for row in layout for key in row]
+        assert len(row_keys) == len(set(row_keys))
     labels = [i18n.t(lang, f"buttons.{key}") for lang in ("ru", "en") for key in keys]
     # Кнопка узнаётся по тексту на любом языке, поэтому подписи разных кнопок не должны совпадать.
     assert len(set(labels)) == len(labels)
@@ -77,7 +82,7 @@ def test_buttons_are_distinct_and_fit_limits():
 
 
 def test_texts_have_no_unfilled_button_placeholders():
-    """Texts point to buttons, not /commands, and have no unfilled placeholders."""
+    """Тексты с названиями кнопок → подставлены подписи без служебных шаблонов"""
     # Все {btn_...} в текстах должны подставляться подписями кнопок, а команды вида /sources — исчезнуть из текстов.
     i18n = I18n()
     for lang in ("ru", "en"):
@@ -85,13 +90,13 @@ def test_texts_have_no_unfilled_button_placeholders():
             text = i18n.t(lang, key)
             assert "{btn_" not in text, (lang, key)
             if not key.startswith("admin."):
-                for command in ("/sources", "/cancel", "/help", "/lang", "/delete_my_data", "/start"):
+                for command in ("/sources", "/help", "/lang", "/delete_my_data", "/start"):
                     assert command not in text, (lang, key, command)
 
 
 @pytest.mark.parametrize("lang", ["ru", "en"])
 def test_help_contact_only_when_set(lang):
-    """Help shows the complaints contact only when it is set."""
+    """Справка, язык {lang} → контакт владельца виден только при заполненной настройке"""
     from types import SimpleNamespace
 
     from musicbot.config import Settings
@@ -105,7 +110,7 @@ def test_help_contact_only_when_set(lang):
 
 
 def test_pick_language():
-    """Russian for Russian-speaking users, English for everyone else."""
+    """Выбор языка при первом входе → русский для русскоязычного пользователя, иначе английский"""
     assert pick_language("ru") == "ru"
     assert pick_language("ru-RU") == "ru"
     assert pick_language("uk") == "en"

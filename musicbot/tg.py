@@ -49,14 +49,13 @@ class StatusMessage:
         chat_id: int,
         message_id: int,
         text: str,
-        markup: InlineKeyboardMarkup | None = None,
         interval_s: float = STATUS_EDIT_INTERVAL_S,
     ) -> None:
         """Запоминает уже отправленное сообщение, которое дальше будет редактироваться."""
         self._bot = bot
         self._chat_id = chat_id
         self._message_id = message_id
-        self._markup = markup
+        self._markup: InlineKeyboardMarkup | None = None
         self._interval_s = interval_s
         self._shown = text
         self._wanted = text
@@ -72,10 +71,7 @@ class StatusMessage:
         self._kick()
 
     async def finish(self, text: str, markup: InlineKeyboardMarkup | None = None) -> None:
-        """Показывает последний статус и ждёт, пока правка отправится.
-
-        Кнопка отмены убирается; markup — кнопки, которые нужно показать вместо неё.
-        """
+        """Показывает итог задачи и, для альбома, кнопки выбора трека."""
         self._wanted = text
         self._markup = markup
         self._final = True

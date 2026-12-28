@@ -1,5 +1,6 @@
 """Запуск бота: защита от второй копии и перезапуск после сбоев."""
 
+import pytest
 import logging
 
 from musicbot import __main__ as entry
@@ -7,8 +8,9 @@ from musicbot.config import Settings
 from musicbot.instance import SingleInstance
 
 
+@pytest.mark.unit
 def test_second_instance_is_refused(tmp_path):
-    """A second copy of the bot cannot start."""
+    """Второй запуск с тем же файлом блокировки → отказ до завершения первого экземпляра"""
     first = SingleInstance(tmp_path / "bot.lock")
     second = SingleInstance(tmp_path / "bot.lock")
     assert first.acquire()
@@ -18,11 +20,12 @@ def test_second_instance_is_refused(tmp_path):
     second.release()
 
 
+@pytest.mark.unit
 def test_restart_after_crash_then_clean_exit(monkeypatch, caplog):
-    """After a crash the bot restarts with growing pauses (5 s, 15 s, ...)."""
+    """Два сбоя подряд → перезапуск через 5 и 15 с, после штатной остановки повторов нет"""
     calls = []
 
-    async def fake_run(settings):
+    async def fake_run(settings, incidents):
         """Падает дважды, на третий раз завершается нормально."""
         calls.append(1)
         if len(calls) < 3:
@@ -38,8 +41,9 @@ def test_restart_after_crash_then_clean_exit(monkeypatch, caplog):
     assert "Бот аварийно остановлен" in caplog.text
 
 
+@pytest.mark.integration
 def test_real_run_recovers_after_network_failure_at_start(monkeypatch, tmp_path):
-    """Bot recovers by itself when there is no network at startup.
+    """При запуске нет сети → после восстановления связи бот возобновляет работу
 
     Как при входе в Windows без сети: первый get_me падает, второй запуск в том же процессе должен подняться.
     """
@@ -86,8 +90,9 @@ def test_real_run_recovers_after_network_failure_at_start(monkeypatch, tmp_path)
     assert sleeps == [5]
 
 
+@pytest.mark.integration
 def test_dispatcher_can_be_built_repeatedly():
-    """Bot handlers are rebuilt on every restart."""
+    """Повторный запуск → обработчики можно зарегистрировать заново"""
     from types import SimpleNamespace
 
     from musicbot.app import build_dispatcher
@@ -99,12 +104,13 @@ def test_dispatcher_can_be_built_repeatedly():
     assert len(second.sub_routers) == 2  # владелец + пользователь
 
 
+@pytest.mark.unit
 def test_invalid_token_stops_restarts(monkeypatch):
-    """Wrong token stops the bot instead of endless restarts."""
+    """Telegram отклоняет токен → автоматические перезапуски прекращаются"""
     from aiogram.exceptions import TelegramUnauthorizedError
     from aiogram.methods import GetMe
 
-    async def fake_run(settings):
+    async def fake_run(settings, incidents):
         """Имитирует отказ Telegram из-за неверного токена."""
         raise TelegramUnauthorizedError(method=GetMe(), message="Unauthorized")
 

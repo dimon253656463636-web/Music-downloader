@@ -1,7 +1,7 @@
 """Работа с FFmpeg и ffprobe (SR-CV-01 — SR-CV-09).
 
 Утилиты запускаются без оболочки, аргументы передаются списком, у каждого вызова есть таймаут;
-при отмене задачи процесс принудительно завершается.
+при прерывании задачи процесс принудительно завершается.
 """
 
 from __future__ import annotations
@@ -11,12 +11,19 @@ import json
 import logging
 import re
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import BotError
 
 log = logging.getLogger(__name__)
+
+# На ноутбуке Windows оставляем приоритет активным приложениям.
+_PROCESS_FLAGS = (
+    subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+)
 
 #: Лимиты Telegram для миниатюры аудиофайла.
 THUMBNAIL_MAX_BYTES = 200 * 1024
@@ -43,10 +50,11 @@ class ProbeResult:
 async def run_tool(args: list[str], timeout_s: float) -> tuple[int, bytes, bytes]:
     """Запускает внешнюю программу и возвращает (код, stdout, stderr) (SR-CV-06).
 
-    По таймауту или при отмене задачи процесс принудительно завершается.
+    По таймауту или при прерывании задачи процесс принудительно завершается.
     """
     proc = await asyncio.create_subprocess_exec(
         *args,
+        creationflags=_PROCESS_FLAGS,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
@@ -87,6 +95,8 @@ class Media:
         self._ffmpeg = ffmpeg
         self._ffprobe = ffprobe
         self._timeout_s = timeout_s
+        # Один экземпляр Media обслуживает всех работников очереди. Сеть этот замок не занимает.
+        self._tool_lock = asyncio.Lock()
 
     def available(self) -> bool:
         """Проверяет, что FFmpeg и ffprobe установлены."""
@@ -94,9 +104,13 @@ class Media:
 
     async def probe(self, path: Path) -> ProbeResult:
         """Определяет формат, кодек и длительность файла. Вызывает E-FMT, если это не аудио (SR-CV-07)."""
-        args = [self._ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)]
+        args = [
+            self._ffprobe, "-v", "error", "-threads", "1", "-print_format", "json", "-select_streams", "a:0",
+            "-show_entries", "format=format_name,duration:stream=codec_type,codec_name,duration", str(path),
+        ]
         try:
-            code, out, err = await run_tool(args, min(self._timeout_s, 60))
+            async with self._tool_lock:
+                code, out, err = await run_tool(args, min(self._timeout_s, 60))
         except asyncio.TimeoutError as exc:
             raise BotError("E-FMT", "ffprobe timeout") from exc
         except OSError as exc:
@@ -122,9 +136,10 @@ class Media:
 
     async def _ffmpeg_run(self, args: list[str]) -> None:
         """Запускает FFmpeg. Вызывает E-CV-FAIL при ошибке или таймауте."""
-        full = [self._ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args]
+        full = [self._ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-filter_threads", "1", *args]
         try:
-            code, _, err = await run_tool(full, self._timeout_s)
+            async with self._tool_lock:
+                code, _, err = await run_tool(full, self._timeout_s)
         except asyncio.TimeoutError as exc:
             raise BotError("E-CV-FAIL", "ffmpeg timeout") from exc
         except OSError as exc:
@@ -137,13 +152,14 @@ class Media:
 
         def build(with_cover: bool) -> list[str]:
             """Собирает аргументы FFmpeg с обложкой или без неё."""
-            args = ["-i", str(src)]
+            # FFmpeg сбрасывает параметры кодека после каждого входа и выхода.
+            args = ["-threads", "1", "-i", str(src)]
             if with_cover:
-                args += ["-i", str(cover)]
+                args += ["-threads", "1", "-i", str(cover)]
             args += ["-map", "0:a:0"]
             if with_cover:
                 args += ["-map", "1:v:0", "-c:v", "copy", "-disposition:v", "attached_pic"]
-            return args + audio_codec + _tag_args(tags) + ["-f", "mp3", str(dst)]
+            return args + audio_codec + _tag_args(tags) + ["-threads", "1", "-f", "mp3", str(dst)]
 
         if cover is not None:
             try:
@@ -167,7 +183,10 @@ class Media:
         # Качество снижается (чем больше число, тем хуже), пока файл не уложится в лимит.
         for quality in ("3", "6", "10", "20"):
             try:
-                await self._ffmpeg_run(["-i", str(src), "-vf", scale, "-frames:v", "1", "-q:v", quality, "-update", "1", "-f", "image2", str(dst)])
+                await self._ffmpeg_run([
+                    "-threads", "1", "-i", str(src), "-vf", scale, "-frames:v", "1",
+                    "-q:v", quality, "-threads", "1", "-update", "1", "-f", "image2", str(dst),
+                ])
             except BotError as exc:
                 log.debug("Миниатюра не создана: %s", exc)
                 return False

@@ -3,9 +3,10 @@
 # Секреты (BOT_TOKEN, JAMENDO_CLIENT_ID) здесь хранить нельзя — только в переменных окружения или .env.
 
 owner_id = 0                 # Telegram ID владельца (узнать: @userinfobot)
-owner_contact = ""           # контакт для жалоб правообладателей, показывается в /help
-terms_url = ""               # ссылка на полный текст условий использования
-privacy_url = ""             # ссылка на политику конфиденциальности
+owner_contact = "/contact"           # контакт для жалоб правообладателей, показывается в /help
+# После публикации docs/ на GitHub включите обе ссылки, убрав начальные символы #.
+# terms_url = "https://github.com/dimon253656463636-web/Music-downloader/blob/main/docs/TERMS.md"
+# privacy_url = "https://github.com/dimon253656463636-web/Music-downloader/blob/main/docs/PRIVACY.md"
 
 max_file_bytes = 50000000
 max_source_mb = 200

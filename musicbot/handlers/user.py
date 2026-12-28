@@ -12,18 +12,19 @@ import logging
 from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyKeyboardMarkup
+from aiogram.types import CallbackQuery, ForceReply, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyKeyboardMarkup
 
 from .. import __version__
 from ..context import AppContext
 from ..errors import BotError
 from ..i18n import I18n
 from ..jobs import Job
-from ..keyboards import button_texts, main_keyboard, track_keyboard
+from ..keyboards import TRACKS_PER_PAGE, button_texts, history_keyboard, main_keyboard, track_keyboard
 from ..menus import TrackMenu
 from ..storage import User
 from ..tg import StatusMessage
 from ..urlcheck import classify, extract_urls
+from .middleware import is_complaint_reply
 
 log = logging.getLogger(__name__)
 
@@ -50,26 +51,29 @@ def keyboard(ctx: AppContext, user_id: int, lang: str) -> ReplyKeyboardMarkup:
     return main_keyboard(ctx.i18n, lang, is_owner=is_owner)
 
 
-def cancel_keyboard(ctx: AppContext, lang: str, job_id: int) -> InlineKeyboardMarkup:
-    """Возвращает кнопку «Отменить» для статуса; номер задачи хранится в callback_data."""
-    return _kb([(ctx.i18n.t(lang, "status.cancel_button"), f"cancel:{job_id}")])
+def _document_links(ctx: AppContext, lang: str) -> str:
+    """Адреса опубликованных документов доступны и после подтверждения условий."""
+    links = []
+    for key, url in (("start.terms_link", ctx.settings.terms_url), ("start.privacy_link", ctx.settings.privacy_url)):
+        if url:
+            links.append(ctx.i18n.t(lang, key, url=url))
+    return "\n".join(links)
 
 
 def terms_text(ctx: AppContext, lang: str) -> str:
-    """Собирает приветствие и условия использования со ссылками, если они заданы в настройках."""
-    parts = [ctx.i18n.t(lang, "start.welcome"), ctx.i18n.t(lang, "start.terms")]
-    links = []
-    if ctx.settings.terms_url:
-        links.append(ctx.i18n.t(lang, "start.terms_link", url=ctx.settings.terms_url))
-    if ctx.settings.privacy_url:
-        links.append(ctx.i18n.t(lang, "start.privacy_link", url=ctx.settings.privacy_url))
-    if links:
-        parts.append("\n".join(links))
-    return "\n\n".join(parts)
+    """Краткие условия, документы и способ задать вопрос до первого запроса."""
+    text = ctx.i18n.t(lang, "start.terms")
+    if links := _document_links(ctx, lang):
+        text += "\n\n" + links
+    if ctx.settings.owner_contact:
+        text += "\n\n" + ctx.i18n.t(lang, "help.contact", contact=ctx.settings.owner_contact)
+    return text
 
 
-async def send_terms(message: Message, ctx: AppContext, lang: str) -> None:
-    """Отправляет приветствие и условия с кнопкой «Принимаю условия» (SR-IN-05)."""
+async def send_terms(message: Message, ctx: AppContext, user: User, lang: str) -> None:
+    """Показывает меню с приветствием и отдельно условия с кнопкой согласия (SR-IN-05)."""
+    # К одному сообщению Telegram позволяет прикрепить только один тип клавиатуры.
+    await message.answer(ctx.i18n.t(lang, "start.welcome"), reply_markup=keyboard(ctx, user.id, lang))
     await message.answer(
         terms_text(ctx, lang),
         reply_markup=_kb([(ctx.i18n.t(lang, "start.accept_button"), "terms:accept")]),
@@ -84,11 +88,16 @@ async def cmd_start(message: Message, ctx: AppContext, user: User, lang: str) ->
     """Начинает диалог и убирает из чата /start, который Telegram присылает по кнопке «Запустить» (SR-UI-02)."""
     with contextlib.suppress(TelegramAPIError):
         await message.delete()
-    if user.terms_accepted_at is None:
-        await send_terms(message, ctx, lang)
+    if (message.text or "").split()[1:] == ["contact"]:
+        await message.answer(ctx.i18n.t(lang, "contact.how"))
+    elif user.terms_accepted_at is None:
+        await send_terms(message, ctx, user, lang)
     else:
+        text = ctx.i18n.t(lang, "start.welcome") + "\n\n" + ctx.i18n.t(lang, "start.ready")
+        if links := _document_links(ctx, lang):
+            text += "\n\n" + links
         await message.answer(
-            ctx.i18n.t(lang, "start.welcome") + "\n\n" + ctx.i18n.t(lang, "start.ready"),
+            text,
             reply_markup=keyboard(ctx, user.id, lang),
         )
 
@@ -102,7 +111,7 @@ async def cb_accept_terms(callback: CallbackQuery, ctx: AppContext, user: User, 
         await callback.message.answer(ctx.i18n.t(lang, "start.accepted"), reply_markup=keyboard(ctx, user.id, lang))
 
 
-def help_text(ctx: AppContext, lang: str) -> str:
+def help_text(ctx: AppContext, lang: str, *, is_owner: bool = False) -> str:
     """Собирает справку с текущими лимитами; контакт добавляется, только если он задан."""
     s = ctx.settings
     text = ctx.i18n.t(
@@ -113,6 +122,10 @@ def help_text(ctx: AppContext, lang: str) -> str:
         per_min=s.rate_per_min,
         per_day=s.rate_per_day,
     )
+    if not is_owner and s.owner_id:
+        text += "\n\n" + ctx.i18n.t(lang, "help.complaint")
+    if links := _document_links(ctx, lang):
+        text += "\n\n" + links
     if s.owner_contact:
         text += "\n\n" + ctx.i18n.t(lang, "help.contact", contact=s.owner_contact)
     return text
@@ -120,7 +133,66 @@ def help_text(ctx: AppContext, lang: str) -> str:
 
 async def cmd_help(message: Message, ctx: AppContext, user: User, lang: str) -> None:
     """Отвечает на кнопку «Справка»."""
-    await message.answer(help_text(ctx, lang), reply_markup=keyboard(ctx, user.id, lang), disable_web_page_preview=True)
+    await message.answer(
+        help_text(ctx, lang, is_owner=user.id == ctx.settings.owner_id),
+        reply_markup=keyboard(ctx, user.id, lang),
+        disable_web_page_preview=True,
+    )
+
+
+async def ask_complaint(message: Message, ctx: AppContext, lang: str) -> None:
+    """Открывает обычный ответ Telegram без перехвата следующих сообщений чата."""
+    if not ctx.settings.owner_id:
+        await message.answer(ctx.i18n.t(lang, "contact.unavailable"))
+        return
+    await message.answer(
+        ctx.i18n.t(lang, "contact.prompt"),
+        reply_markup=ForceReply(input_field_placeholder=ctx.i18n.t(lang, "contact.placeholder")),
+    )
+
+
+async def complaint_reply(message: Message, ctx: AppContext, user: User, lang: str) -> None:
+    """Текст жалобы передаётся целиком, включая первую строку и ссылки."""
+    body = (message.text or "").strip()
+    if not body or len(body) > 1500:
+        key = "contact.too_long" if body else "contact.text_only"
+        await message.answer(ctx.i18n.t(lang, key))
+        await ask_complaint(message, ctx, lang)
+        return
+    await _deliver_contact(message, ctx, user, lang, body)
+
+
+async def cmd_contact(message: Message, ctx: AppContext, user: User, lang: str) -> None:
+    """Поддерживает отправку обращения вручную через /contact."""
+    parts = (message.text or "").split(maxsplit=1)
+    await _deliver_contact(message, ctx, user, lang, parts[1].strip() if len(parts) == 2 else "")
+
+
+async def _deliver_contact(message: Message, ctx: AppContext, user: User, lang: str, body: str) -> None:
+    """У кнопки и команды общий лимит и один получатель. Ссылки не попадают в очередь."""
+    owner = ctx.settings.owner_id
+    if not owner:
+        result = "unavailable"
+    elif not body:
+        result = "how"
+    elif len(body) > 1500:
+        result = "long"
+    elif not await ctx.storage.reserve_contact(user.id):
+        result = "wait"
+    else:
+        try:
+            await message.bot.send_message(
+                chat_id=owner,
+                text=ctx.i18n.t("ru", "contact.inbox", sender=user.id, body=body),
+                parse_mode=None,
+                disable_web_page_preview=True,
+            )
+        except TelegramAPIError:
+            log.warning("Не удалось доставить обращение владельцу")
+            result = "failed"
+        else:
+            result = "sent"
+    await message.answer(ctx.i18n.t(lang, "contact." + result), reply_markup=keyboard(ctx, user.id, lang))
 
 
 async def cmd_sources(message: Message, ctx: AppContext, user: User, lang: str) -> None:
@@ -131,25 +203,10 @@ async def cmd_sources(message: Message, ctx: AppContext, user: User, lang: str) 
 
 
 async def cmd_about(message: Message, ctx: AppContext, user: User, lang: str) -> None:
-    """Отвечает на кнопку «О боте»: описание и версия."""
-    await message.answer(ctx.i18n.t(lang, "about.text", version=__version__), reply_markup=keyboard(ctx, user.id, lang))
-
-
-async def cmd_cancel(message: Message, ctx: AppContext, user: User, lang: str) -> None:
-    """Отвечает на кнопку «Отменить задачу»: отменяет текущую задачу пользователя (SR-LIM-06)."""
-    key = "cancel.requested" if await ctx.jobs.cancel_user(user.id) else "cancel.none"
-    await message.answer(ctx.i18n.t(lang, key), reply_markup=keyboard(ctx, user.id, lang))
-
-
-async def cb_cancel(callback: CallbackQuery, ctx: AppContext, user: User, lang: str) -> None:
-    """Отвечает на кнопку «Отменить» под статусом: отменяет именно ту задачу, к которой она относится."""
-    try:
-        job_id = int((callback.data or "").split(":", 1)[1])
-    except ValueError:
-        await callback.answer()
-        return
-    cancelled = await ctx.jobs.cancel_job(user.id, job_id)
-    await callback.answer(ctx.i18n.t(lang, "cancel.requested" if cancelled else "cancel.none"))
+    """Показывает описание и версию бота."""
+    t = ctx.i18n.t
+    text = t(lang, "about.text") + "\n\n" + t(lang, "about.version", version=__version__)
+    await message.answer(text, reply_markup=keyboard(ctx, user.id, lang))
 
 
 async def cmd_lang(message: Message, ctx: AppContext, lang: str) -> None:
@@ -183,7 +240,7 @@ async def on_message(message: Message, ctx: AppContext, user: User, lang: str) -
     """
     # Любое первое сообщение начинает диалог так же, как «Запустить»: приветствие и условия.
     if user.terms_accepted_at is None:
-        await send_terms(message, ctx, lang)
+        await send_terms(message, ctx, user, lang)
         return
 
     text = message.text or message.caption or ""
@@ -229,8 +286,7 @@ async def _submit(
         if note:
             lines.append(note)
         text = " ".join(lines)
-        markup = cancel_keyboard(ctx, lang, job.id)
-        ack = await message.answer(text, reply_markup=markup)
+        ack = await message.answer(text)
     except BaseException:
         ctx.jobs.release(job)
         if job.id:
@@ -238,7 +294,7 @@ async def _submit(
         raise
 
     # Подтверждение показано: задачу можно выполнять.
-    job.status = StatusMessage(message.bot, message.chat.id, ack.message_id, text, markup)
+    job.status = StatusMessage(message.bot, message.chat.id, ack.message_id, text)
     ctx.jobs.activate(job)
     log.info("job %s: принята от %s (%s)", job.id, user.id, adapter.name)
 
@@ -256,6 +312,71 @@ async def _reject(message: Message, ctx: AppContext, user: User, lang: str, raw_
     )
 
 
+# --- история загрузок ---
+
+
+def _history_since(ctx: AppContext) -> float:
+    """Скрывает истёкшие записи, даже если фоновая очистка ещё не запускалась."""
+    return ctx.storage.now() - ctx.settings.log_retention_days * 86400
+
+
+async def cmd_history(message: Message, ctx: AppContext, user: User, lang: str) -> None:
+    """Показывает только успешно отправленные этому пользователю треки."""
+    if user.terms_accepted_at is None:
+        await send_terms(message, ctx, user, lang)
+        return
+    items, total = await ctx.storage.download_history(user.id, _history_since(ctx), TRACKS_PER_PAGE)
+    if not items:
+        await message.answer(ctx.i18n.t(lang, "history.empty"), reply_markup=keyboard(ctx, user.id, lang))
+        return
+    await message.answer(
+        ctx.i18n.t(lang, "history.header", days=ctx.settings.log_retention_days),
+        reply_markup=history_keyboard(items, total, items[0].id, 0),
+    )
+
+
+async def cb_history(callback: CallbackQuery, ctx: AppContext, user: User, lang: str) -> None:
+    """Листает историю без смещения страниц при появлении новых загрузок."""
+    try:
+        max_id, page = map(int, (callback.data or "").split(":")[1:])
+    except ValueError:
+        max_id, page = 0, 0
+    if (
+        user.terms_accepted_at is None or not isinstance(callback.message, Message)
+        or not 0 < max_id < 2**63 or not 0 <= page * TRACKS_PER_PAGE < 2**63
+    ):
+        await callback.answer(ctx.i18n.t(lang, "history.outdated"), show_alert=True)
+        return
+    items, total = await ctx.storage.download_history(
+        user.id, _history_since(ctx), TRACKS_PER_PAGE, offset=page * TRACKS_PER_PAGE, max_id=max_id
+    )
+    if not items:
+        await callback.answer(ctx.i18n.t(lang, "history.outdated"), show_alert=True)
+        return
+    await callback.answer()
+    with contextlib.suppress(TelegramAPIError):
+        await callback.message.edit_reply_markup(reply_markup=history_keyboard(items, total, max_id, page))
+
+
+async def cb_repeat(callback: CallbackQuery, ctx: AppContext, user: User, lang: str) -> None:
+    """Повторно ставит исходную ссылку в очередь с обычными проверками и лимитами."""
+    try:
+        job_id = int((callback.data or "").partition(":")[2])
+    except ValueError:
+        job_id = 0
+    url = None
+    if user.terms_accepted_at is not None and 0 < job_id < 2**63:
+        url = await ctx.storage.download_url(user.id, job_id, _history_since(ctx))
+    if not url or not isinstance(callback.message, Message):
+        await callback.answer(ctx.i18n.t(lang, "history.outdated"), show_alert=True)
+        return
+    if ctx.jobs.is_busy(user.id):
+        await callback.answer(ctx.i18n.error(lang, "E-BUSY"), show_alert=True)
+        return
+    await callback.answer()
+    await _submit(callback.message, ctx, user, lang, url, ctx.i18n.t(lang, "history.accepted"))
+
+
 # --- выбор трека из альбома ---
 
 
@@ -266,7 +387,7 @@ def _find_menu(callback: CallbackQuery, ctx: AppContext, user: User) -> tuple[in
     except ValueError:
         return None
     menu = ctx.jobs.menus.get(menu_id, user.id)
-    if menu is None or not isinstance(callback.message, Message):
+    if menu is None or user.terms_accepted_at is None or not isinstance(callback.message, Message):
         return None
     return menu_id, number, menu
 
@@ -296,8 +417,8 @@ async def cb_pick(callback: CallbackQuery, ctx: AppContext, user: User, lang: st
     if ctx.jobs.is_busy(user.id):
         await callback.answer(ctx.i18n.error(lang, "E-BUSY"), show_alert=True)
         return
-    option = found[2].options[found[1]]
     await callback.answer()
+    option = found[2].options[found[1]]
     accepted = ctx.i18n.t(lang, "album.picked", title=option.title)
     await _submit(callback.message, ctx, user, lang, option.url, accepted)
 
@@ -313,6 +434,9 @@ def create_user_router(i18n: I18n) -> Router:
     """
     router = Router(name="user")
     router.message.register(cmd_start, CommandStart())
+    router.message.register(cmd_contact, Command("contact", ignore_case=True))
+    router.message.register(ask_complaint, F.text.in_(button_texts(i18n, "complaint")))
+    router.message.register(complaint_reply, is_complaint_reply)
     router.callback_query.register(cb_accept_terms, F.data == "terms:accept")
     # Кнопки внизу чата (подписи на любом из языков) и те же действия командами, набранными вручную.
     router.message.register(cmd_help, F.text.in_(button_texts(i18n, "help")))
@@ -321,9 +445,10 @@ def create_user_router(i18n: I18n) -> Router:
     router.message.register(cmd_sources, Command("sources"))
     router.message.register(cmd_about, F.text.in_(button_texts(i18n, "about")))
     router.message.register(cmd_about, Command("about"))
-    router.message.register(cmd_cancel, F.text.in_(button_texts(i18n, "cancel")))
-    router.message.register(cmd_cancel, Command("cancel"))
-    router.callback_query.register(cb_cancel, F.data.startswith("cancel:"))
+    router.message.register(cmd_history, F.text.in_(button_texts(i18n, "history")))
+    router.message.register(cmd_history, Command("history"))
+    router.callback_query.register(cb_history, F.data.startswith("history:"))
+    router.callback_query.register(cb_repeat, F.data.startswith("repeat:"))
     router.message.register(cmd_lang, F.text.in_(button_texts(i18n, "lang")))
     router.message.register(cmd_lang, Command("lang"))
     router.callback_query.register(cb_lang, F.data.startswith("lang:"))

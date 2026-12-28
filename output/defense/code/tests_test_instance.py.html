@@ -1,0 +1,140 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_instance.py</h2><pre><code>&quot;&quot;&quot;Запуск бота: защита от второй копии и перезапуск после сбоев.&quot;&quot;&quot;
+
+import pytest
+import logging
+
+from musicbot import __main__ as entry
+from musicbot.config import Settings
+from musicbot.instance import SingleInstance
+
+
+@pytest.mark.unit
+def test_second_instance_is_refused(tmp_path):
+    &quot;&quot;&quot;Второй запуск с тем же файлом блокировки → отказ до завершения первого экземпляра&quot;&quot;&quot;
+    first = SingleInstance(tmp_path / &quot;bot.lock&quot;)
+    second = SingleInstance(tmp_path / &quot;bot.lock&quot;)
+    assert first.acquire()
+    assert not second.acquire()
+    first.release()
+    assert second.acquire()
+    second.release()
+
+
+@pytest.mark.unit
+def test_restart_after_crash_then_clean_exit(monkeypatch, caplog):
+    &quot;&quot;&quot;Два сбоя подряд → перезапуск через 5 и 15 с, после штатной остановки повторов нет&quot;&quot;&quot;
+    calls = []
+
+    async def fake_run(settings, incidents):
+        &quot;&quot;&quot;Падает дважды, на третий раз завершается нормально.&quot;&quot;&quot;
+        calls.append(1)
+        if len(calls) &lt; 3:
+            raise OSError(&quot;network is not ready&quot;)
+
+    sleeps = []
+    monkeypatch.setattr(entry, &quot;run&quot;, fake_run)
+    monkeypatch.setattr(entry.time, &quot;sleep&quot;, sleeps.append)
+    with caplog.at_level(logging.INFO, logger=&quot;musicbot&quot;):
+        assert entry.run_with_restarts(Settings(bot_token=&quot;x&quot;)) == 0
+    assert len(calls) == 3
+    assert sleeps == [5, 15]
+    assert &quot;Бот аварийно остановлен&quot; in caplog.text
+
+
+@pytest.mark.integration
+def test_real_run_recovers_after_network_failure_at_start(monkeypatch, tmp_path):
+    &quot;&quot;&quot;При запуске нет сети → после восстановления связи бот возобновляет работу
+
+    Как при входе в Windows без сети: первый get_me падает, второй запуск в том же процессе должен подняться.
+    &quot;&quot;&quot;
+    from aiogram.exceptions import TelegramNetworkError
+    from aiogram.methods import GetMe
+    from aiogram.types import User
+
+    from musicbot import app
+
+    calls = {&quot;get_me&quot;: 0, &quot;polling&quot;: 0}
+
+    async def get_me(self, *args, **kwargs):
+        &quot;&quot;&quot;Первый запрос к Telegram падает, следующие проходят.&quot;&quot;&quot;
+        calls[&quot;get_me&quot;] += 1
+        if calls[&quot;get_me&quot;] == 1:
+            raise TelegramNetworkError(method=GetMe(), message=&quot;WinError 1236&quot;)
+        return User(id=1, is_bot=True, first_name=&quot;Music&quot;, username=&quot;TestBot&quot;)
+
+    async def start_polling(self, *args, **kwargs):
+        &quot;&quot;&quot;Считает успешные запуски вместо приёма сообщений.&quot;&quot;&quot;
+        calls[&quot;polling&quot;] += 1  # успешный запуск; сразу «останавливаемся», как по Ctrl+C
+
+    async def no_op(*args, **kwargs):
+        &quot;&quot;&quot;Заменяет вызовы Telegram, которые здесь не проверяются.&quot;&quot;&quot;
+        return None
+
+    monkeypatch.setattr(app.Bot, &quot;get_me&quot;, get_me)
+    monkeypatch.setattr(app.Dispatcher, &quot;start_polling&quot;, start_polling)
+    monkeypatch.setattr(app, &quot;_clear_commands&quot;, no_op)
+    monkeypatch.setattr(app, &quot;_notify_interrupted&quot;, no_op)
+    sleeps = []
+
+    def sleep(seconds):
+        &quot;&quot;&quot;Записывает паузы вместо ожидания и ограничивает их число.&quot;&quot;&quot;
+        sleeps.append(seconds)
+        if len(sleeps) &gt; 2:  # иначе при регрессии тест зависнет в цикле перезапусков, как бот
+            raise AssertionError(&quot;бот не восстановился после первого перезапуска&quot;)
+
+    monkeypatch.setattr(entry.time, &quot;sleep&quot;, sleep)
+    settings = Settings(bot_token=&quot;123456:TEST&quot;, owner_id=42, data_dir=tmp_path / &quot;data&quot;)
+
+    assert entry.run_with_restarts(settings) == 0
+    assert calls == {&quot;get_me&quot;: 2, &quot;polling&quot;: 1}
+    assert sleeps == [5]
+
+
+@pytest.mark.integration
+def test_dispatcher_can_be_built_repeatedly():
+    &quot;&quot;&quot;Повторный запуск → обработчики можно зарегистрировать заново&quot;&quot;&quot;
+    from types import SimpleNamespace
+
+    from musicbot.app import build_dispatcher
+    from musicbot.i18n import I18n
+
+    ctx = SimpleNamespace(settings=Settings(bot_token=&quot;x&quot;, owner_id=42), i18n=I18n())
+    first, second = build_dispatcher(ctx), build_dispatcher(ctx)
+    assert first is not second
+    assert len(second.sub_routers) == 2  # владелец + пользователь
+
+
+@pytest.mark.unit
+def test_invalid_token_stops_restarts(monkeypatch):
+    &quot;&quot;&quot;Telegram отклоняет токен → автоматические перезапуски прекращаются&quot;&quot;&quot;
+    from aiogram.exceptions import TelegramUnauthorizedError
+    from aiogram.methods import GetMe
+
+    async def fake_run(settings, incidents):
+        &quot;&quot;&quot;Имитирует отказ Telegram из-за неверного токена.&quot;&quot;&quot;
+        raise TelegramUnauthorizedError(method=GetMe(), message=&quot;Unauthorized&quot;)
+
+    monkeypatch.setattr(entry, &quot;run&quot;, fake_run)
+    monkeypatch.setattr(entry.time, &quot;sleep&quot;, lambda s: (_ for _ in ()).throw(AssertionError(&quot;no restart expected&quot;)))
+    assert entry.run_with_restarts(Settings(bot_token=&quot;x&quot;)) == 2
+</code></pre></article></main></body></html>

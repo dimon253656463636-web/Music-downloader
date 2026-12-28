@@ -1,0 +1,9 @@
+# MusicBot application and test dependencies for the Windows setup in README.md.
+aiogram==3.31.0
+aiohttp==3.14.5
+aiosqlite==0.22.1
+yarl==1.25.1
+tomli==2.5.0 ; python_version < "3.11"
+pytest==9.2.0
+pytest-asyncio==1.4.1.post1
+coverage==7.16.2

@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import logging.handlers
 import sys
 
 from aiogram import Bot, Dispatcher
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import BotCommandScopeAllPrivateChats, BotCommandScopeDefault
 
+from .alerts import Incidents, OwnerAlerts
 from .config import Settings
 from .context import AppContext
 from .handlers.admin import create_admin_router
@@ -81,13 +82,12 @@ async def _clear_commands(bot: Bot, i18n: I18n) -> None:
             await bot.delete_my_commands(scope=scope, language_code=code)
 
 
-async def _notify_owner(ctx: AppContext, bot: Bot, key: str) -> None:
-    """Отправляет владельцу сообщение из каталога; ошибки отправки не мешают запуску бота (SR-ADM-04)."""
-    if not ctx.settings.owner_id:
-        return
-    owner = await ctx.storage.get_user(ctx.settings.owner_id)
-    with contextlib.suppress(Exception):
-        await tg_call(lambda: bot.send_message(ctx.settings.owner_id, ctx.i18n.t(owner.language if owner else "ru", key)))
+async def _setup_commands(bot: Bot, i18n: I18n) -> None:
+    """Очистка команд не задерживает начало приёма обновлений."""
+    try:
+        await _clear_commands(bot, i18n)
+    except TelegramAPIError as exc:
+        log.warning("Ошибка очистки команд (%s)", type(exc).__name__)
 
 
 async def _notify_interrupted(ctx: AppContext, bot: Bot) -> None:
@@ -99,7 +99,7 @@ async def _notify_interrupted(ctx: AppContext, bot: Bot) -> None:
             log.info("Не удалось уведомить %s о перезапуске: %s", job.user_id, exc)
 
 
-async def _maintenance(ctx: AppContext) -> None:
+async def _maintenance(ctx: AppContext, alerts: OwnerAlerts | None) -> None:
     """Раз в 10 минут удаляет старые временные каталоги и записи базы старше срока хранения."""
     while True:
         await asyncio.sleep(MAINTENANCE_INTERVAL_S)
@@ -110,6 +110,8 @@ async def _maintenance(ctx: AppContext) -> None:
             await ctx.storage.purge(ctx.storage.now() - ctx.settings.log_retention_days * 86400)
         except Exception:
             log.exception("Ошибка обслуживания")
+            if alerts:
+                alerts.report("admin.storage_failure")
 
 
 def build_dispatcher(ctx: AppContext) -> Dispatcher:
@@ -129,7 +131,7 @@ def build_dispatcher(ctx: AppContext) -> Dispatcher:
     return dp
 
 
-async def run(settings: Settings) -> None:
+async def run(settings: Settings, incidents: Incidents | None = None) -> None:
     """Создаёт все части бота, подключается к Telegram и принимает сообщения до остановки."""
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     settings.tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -146,7 +148,11 @@ async def run(settings: Settings) -> None:
     )
     media = Media(settings.ffmpeg_path, settings.ffprobe_path, settings.ffmpeg_timeout_s)
     bot = Bot(settings.bot_token)
-    jobs = JobManager(bot=bot, storage=storage, http=http, media=media, i18n=i18n, settings=settings)
+    alerts = OwnerAlerts(incidents or Incidents(), settings.owner_id, storage, i18n) if settings.owner_id else None
+    jobs = JobManager(
+        bot=bot, storage=storage, http=http, media=media, i18n=i18n, settings=settings,
+        report=alerts.report if alerts else None,
+    )
     ctx = AppContext(
         settings=settings,
         storage=storage,
@@ -168,16 +174,20 @@ async def run(settings: Settings) -> None:
             log.info("Удалены временные каталоги прошлого запуска: %s", removed)
         await storage.purge(storage.now() - settings.log_retention_days * 86400)
         # Первый запрос к Telegram: без сети или с неверным токеном запуск прервётся здесь.
-        me = await bot.get_me()
+        me = await bot.me()
         log.info("Бот @%s запущен", me.username)
-        await _clear_commands(bot, i18n)
+        if alerts:
+            bot.session.middleware(alerts)
+            background.append(asyncio.create_task(alerts.deliver(bot)))
+        background.append(asyncio.create_task(_setup_commands(bot, i18n)))
         if not media.available():
             log.critical("Не найдены ffmpeg/ffprobe (%s, %s)", settings.ffmpeg_path, settings.ffprobe_path)
-            await _notify_owner(ctx, bot, "admin.ffmpeg_missing")
+            if alerts:
+                alerts.report("admin.ffmpeg_missing")
         # Запустить очередь, фоновые дела и приём сообщений.
         jobs.start()
         background.append(asyncio.create_task(_notify_interrupted(ctx, bot)))
-        background.append(asyncio.create_task(_maintenance(ctx)))
+        background.append(asyncio.create_task(_maintenance(ctx, alerts)))
         await dp.start_polling(bot, allowed_updates=["message", "callback_query"])
     finally:
         # Остановить всё в обратном порядке, даже если запуск не удался.

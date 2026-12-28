@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS jobs (
     started_at REAL,
     finished_at REAL,
     size_bytes INTEGER,
-    duration_s REAL
+    duration_s REAL,
+    title TEXT,
+    artist TEXT
 );
 CREATE INDEX IF NOT EXISTS jobs_created_at ON jobs(created_at);
 CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id);
@@ -53,7 +55,20 @@ CREATE INDEX IF NOT EXISTS rate_events_user_ts ON rate_events(user_id, kind, ts)
 """
 
 #: Поля, которые можно менять через update_job().
-_JOB_FIELDS = frozenset({"status", "error_code", "started_at", "finished_at", "size_bytes", "duration_s", "source"})
+_JOB_FIELDS = frozenset({
+    "status", "error_code", "started_at", "finished_at", "size_bytes", "duration_s", "source", "title", "artist"
+})
+
+
+@dataclass(frozen=True)
+class Download:
+    """Отправленный трек. У записей до появления истории может не быть названия и исполнителя."""
+
+    id: int
+    url: str
+    title: str | None
+    artist: str | None
+    downloaded_at: float
 
 
 @dataclass(frozen=True)
@@ -94,7 +109,16 @@ class Storage:
         """Открывает базу, создаёт таблицы и загружает список заблокированных доменов."""
         db = await aiosqlite.connect(str(path))
         db.row_factory = aiosqlite.Row
+        # Частые фиксации этапов задач не требуют перезаписи всей затронутой части базы.
+        async with db.execute("PRAGMA journal_mode=WAL") as cur:
+            await cur.fetchone()
         await db.executescript(SCHEMA)
+        # CREATE TABLE IF NOT EXISTS не обновляет схему уже работающего бота.
+        async with db.execute("PRAGMA table_info(jobs)") as cur:
+            columns = {row["name"] async for row in cur}
+        for name in ("title", "artist"):
+            if name not in columns:
+                await db.execute(f"ALTER TABLE jobs ADD COLUMN {name} TEXT")
         await db.commit()
         storage = cls(db, clock)
         async with db.execute("SELECT domain FROM domain_bans") as cur:
@@ -181,15 +205,26 @@ class Storage:
 
     # --- лимиты ---
 
+    async def reserve_contact(self, user_id: int) -> bool:
+        """Одним запросом ограничивает пересылку обращений, в том числе при одновременной отправке."""
+        now = self.now()
+        cur = await self._db.execute(
+            "INSERT INTO rate_events(user_id, ts, kind) SELECT ?, ?, 'contact' "
+            "WHERE NOT EXISTS (SELECT 1 FROM rate_events WHERE user_id=? AND kind='contact' AND ts>?)",
+            (user_id, now, user_id, now - 60),
+        )
+        await self._db.commit()
+        return cur.rowcount == 1
+
     async def add_rate_event(self, user_id: int, kind: str) -> None:
         """Записывает событие для лимитов: request (запрос) или violation (нарушение)."""
         await self._db.execute("INSERT INTO rate_events(user_id, ts, kind) VALUES (?, ?, ?)", (user_id, self.now(), kind))
         await self._db.commit()
 
     async def rate_window(self, user_id: int, kind: str, since: float) -> tuple[int, float | None]:
-        """Возвращает число событий с момента since и время самого раннего из них."""
+        """Считает события строго после since. В момент истечения окна место уже свободно."""
         async with self._db.execute(
-            "SELECT COUNT(*), MIN(ts) FROM rate_events WHERE user_id = ? AND kind = ? AND ts >= ?", (user_id, kind, since)
+            "SELECT COUNT(*), MIN(ts) FROM rate_events WHERE user_id = ? AND kind = ? AND ts > ?", (user_id, kind, since)
         ) as cur:
             count, oldest = await cur.fetchone()
         return int(count), oldest
@@ -218,6 +253,28 @@ class Storage:
         await self._db.execute(f"UPDATE jobs SET {assignments} WHERE id = ?", (*fields.values(), job_id))
         await self._db.commit()
 
+    async def download_history(
+        self, user_id: int, since: float, limit: int, offset: int = 0, max_id: int = 2**63 - 1
+    ) -> tuple[list[Download], int]:
+        """Страница успешных загрузок и их число. max_id фиксирует начало списка при листании."""
+        async with self._db.execute(
+            "SELECT id, url, title, artist, COALESCE(finished_at, created_at), COUNT(*) OVER () "
+            "FROM jobs WHERE user_id = ? AND status = 'done' AND created_at >= ? AND id <= ? "
+            "ORDER BY id DESC LIMIT ? OFFSET ?",
+            (user_id, since, max_id, limit, offset),
+        ) as cur:
+            rows = await cur.fetchall()
+        return [Download(*row[:5]) for row in rows], rows[0][5] if rows else 0
+
+    async def download_url(self, user_id: int, job_id: int, since: float) -> str | None:
+        """Проверяет принадлежность, срок хранения и результат задачи заново при каждом нажатии."""
+        async with self._db.execute(
+            "SELECT url FROM jobs WHERE user_id = ? AND id = ? AND status = 'done' AND created_at >= ?",
+            (user_id, job_id, since),
+        ) as cur:
+            row = await cur.fetchone()
+        return row[0] if row else None
+
     async def take_interrupted_jobs(self) -> list[InterruptedJob]:
         """Возвращает задачи, прерванные перезапуском, и помечает их E-RESTART (SR-NF-05)."""
         placeholders = ", ".join("?" for _ in ACTIVE_STATUSES)
@@ -243,11 +300,23 @@ class Storage:
     async def stats(self, since: float) -> dict[str, Any]:
         """Возвращает статистику с момента since: запросы, успехи, пользователи, ошибки, источники (SR-ADM-02)."""
 
-        async def scalar(sql: str, *args: Any) -> int:
-            """Возвращает одно число из запроса."""
-            async with self._db.execute(sql, args) as cur:
-                row = await cur.fetchone()
-            return int(row[0] or 0)
+        async with self._db.execute(
+            """
+            SELECT COUNT(*) AS requests, COUNT(DISTINCT user_id) AS users,
+                   COUNT(*) FILTER (WHERE status='done') AS done,
+                   COUNT(*) FILTER (WHERE status='failed') AS failed,
+                   COUNT(*) FILTER (WHERE status='rejected') AS rejected,
+                   COUNT(*) FILTER (WHERE status='cancelled') AS interrupted,
+                   COUNT(*) FILTER (WHERE status='choice') AS albums,
+                   TOTAL(size_bytes) FILTER (WHERE status='done') AS bytes_sent,
+                   TOTAL(duration_s) FILTER (WHERE status='done') AS audio_seconds,
+                   AVG(started_at-created_at) FILTER (WHERE status='done') AS wait_s,
+                   AVG(finished_at-started_at) FILTER (WHERE status='done') AS processing_s
+            FROM jobs WHERE created_at >= ?
+            """,
+            (since,),
+        ) as cur:
+            summary = dict(await cur.fetchone())
 
         async def pairs(sql: str, *args: Any) -> list[tuple[str, int]]:
             """Возвращает строки запроса парами (название, количество)."""
@@ -255,9 +324,7 @@ class Storage:
                 return [(str(r[0]), int(r[1])) for r in await cur.fetchall()]
 
         return {
-            "requests": await scalar("SELECT COUNT(*) FROM jobs WHERE created_at >= ?", since),
-            "done": await scalar("SELECT COUNT(*) FROM jobs WHERE created_at >= ? AND status = 'done'", since),
-            "users": await scalar("SELECT COUNT(DISTINCT user_id) FROM jobs WHERE created_at >= ?", since),
+            **summary,
             "errors": await pairs(
                 "SELECT error_code, COUNT(*) AS n FROM jobs WHERE created_at >= ? AND error_code IS NOT NULL "
                 "GROUP BY error_code ORDER BY n DESC",
@@ -269,3 +336,16 @@ class Storage:
                 since,
             ),
         }
+
+    async def daily_downloads(self, now: float) -> list[int]:
+        """Успешные отправки за семь последовательных интервалов по 24 часа, от старых к новым."""
+        start = now - 7 * 86400
+        daily = [0] * 7
+        async with self._db.execute(
+            "SELECT MIN(6, CAST((finished_at - ?) / 86400 AS INTEGER)) AS bucket, COUNT(*) "
+            "FROM jobs WHERE status='done' AND finished_at BETWEEN ? AND ? GROUP BY bucket",
+            (start, start, now),
+        ) as cur:
+            async for index, count in cur:
+                daily[index] = count
+        return daily

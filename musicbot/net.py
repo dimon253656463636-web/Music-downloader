@@ -32,6 +32,8 @@ AUDIO_CONTENT_TYPES = frozenset(
 )
 #: Размер порции при чтении ответа.
 CHUNK_SIZE = 64 * 1024
+#: Объединяем небольшие сетевые порции в более крупные записи на диск.
+WRITE_BUFFER_SIZE = 256 * 1024
 
 T = TypeVar("T")
 
@@ -240,7 +242,7 @@ class SafeHttp:
                 if resp.content_length is not None and resp.content_length > max_bytes:
                     raise BotError("E-SIZE-SOURCE", f"content-length {resp.content_length}")
                 size = 0
-                with dest.open("wb") as fh:
+                with dest.open("wb", buffering=WRITE_BUFFER_SIZE) as fh:
                     async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
                         size += len(chunk)
                         if size > max_bytes:

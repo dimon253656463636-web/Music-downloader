@@ -1,0 +1,420 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_jobs.py</h2><pre><code>&quot;&quot;&quot;Конвейер задачи целиком: локальный «источник» → FFmpeg → «Telegram» (TC-03, TC-04, TC-09, TC-10, TC-12).&quot;&quot;&quot;
+
+import asyncio
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
+from yarl import URL
+
+from musicbot.config import Settings
+from musicbot.errors import BotError
+from musicbot.i18n import I18n
+from musicbot.jobs import Job, JobManager
+from musicbot.media import Media
+from musicbot.net import GuardedResolver, SafeHttp
+from musicbot.sources.base import TrackChoice, TrackOption
+from musicbot.sources.direct import DirectLinkAdapter
+from musicbot.storage import Storage
+from musicbot.tg import StatusMessage
+
+from .conftest import FakeResolver, allow_loopback, make_audio, make_image, needs_ffmpeg
+from tests.scenarios import case
+
+pytestmark = [needs_ffmpeg, pytest.mark.integration]
+
+
+class FakeBot:
+    &quot;&quot;&quot;Подменяет Telegram: запоминает правки статуса и отправленные файлы.&quot;&quot;&quot;
+
+    def __init__(self):
+        &quot;&quot;&quot;Создаёт пустые списки правок и файлов.&quot;&quot;&quot;
+        self.edits = []
+        self.markups = []
+        self.audio = []
+
+    async def edit_message_text(self, text, chat_id, message_id, reply_markup=None):
+        &quot;&quot;&quot;Запоминает новый текст статуса и кнопки под ним.&quot;&quot;&quot;
+        self.edits.append(text)
+        self.markups.append(reply_markup)
+
+    async def send_audio(self, **kwargs):
+        &quot;&quot;&quot;Запоминает файл и его размер: после отправки бот его удалит.&quot;&quot;&quot;
+        path = Path(kwargs[&quot;audio&quot;].path)
+        self.audio.append({**kwargs, &quot;filename&quot;: kwargs[&quot;audio&quot;].filename, &quot;size&quot;: path.stat().st_size})
+
+
+@pytest.fixture
+async def source(tmp_path_factory):
+    &quot;&quot;&quot;Запускает локальный сервер-источник: обычный WAV и очень медленная загрузка.&quot;&quot;&quot;
+    files = tmp_path_factory.mktemp(&quot;files&quot;)
+    wav = make_audio(files / &quot;song.wav&quot;, seconds=3)
+
+    async def song(request):
+        &quot;&quot;&quot;Отдаёт готовый WAV-файл.&quot;&quot;&quot;
+        return web.FileResponse(wav, headers={&quot;Content-Type&quot;: &quot;audio/wav&quot;})
+
+    async def slow(request):
+        &quot;&quot;&quot;Отдаёт файл около 10 секунд, чтобы проверить блокировку во время передачи.&quot;&quot;&quot;
+        resp = web.StreamResponse(headers={&quot;Content-Type&quot;: &quot;audio/wav&quot;})
+        await resp.prepare(request)
+        for _ in range(100):
+            await resp.write(b&quot;\0&quot; * 1000)
+            await asyncio.sleep(0.1)
+        return resp
+
+    app = web.Application()
+    app.add_routes([web.get(&quot;/slow.wav&quot;, slow), web.get(&quot;/{name}.wav&quot;, song)])
+    srv = TestServer(app, host=&quot;127.0.0.1&quot;)
+    await srv.start_server()
+    yield f&quot;http://public.test:{srv.port}&quot;
+    await srv.close()
+
+
+@pytest.fixture
+async def env(tmp_path):
+    &quot;&quot;&quot;Готовит базу, HTTP-клиент и Telegram-заглушку; возвращает фабрику очередей, базу и заглушку.&quot;&quot;&quot;
+    settings = Settings(bot_token=&quot;x&quot;, data_dir=tmp_path / &quot;data&quot;, workers=1)
+    storage = await Storage.open(&quot;:memory:&quot;)
+    http = SafeHttp(
+        user_agent=&quot;test&quot;,
+        allowed_ports=None,
+        backoff_s=0,
+        resolver=GuardedResolver(FakeResolver({&quot;public.test&quot;: &quot;127.0.0.1&quot;}), ip_check=allow_loopback),
+    )
+    await http.start()
+    bot = FakeBot()
+
+    def make_manager(**overrides):
+        &quot;&quot;&quot;Создаёт и запускает очередь с изменёнными настройками.&quot;&quot;&quot;
+        s = replace(settings, **overrides)
+        manager = JobManager(bot=bot, storage=storage, http=http, media=Media(timeout_s=60), i18n=I18n(), settings=s)
+        manager.start()
+        return manager
+
+    managers = []
+
+    def factory(**overrides):
+        &quot;&quot;&quot;Создаёт очередь и запоминает её, чтобы остановить после теста.&quot;&quot;&quot;
+        managers.append(make_manager(**overrides))
+        return managers[-1]
+
+    yield factory, storage, bot
+    for manager in managers:
+        await manager.stop()
+    await http.close()
+    await storage.close()
+
+
+async def submit(manager, storage, bot, url, user_id=1, adapter=None):
+    &quot;&quot;&quot;Ставит ссылку в очередь так же, как это делает обработчик сообщений.&quot;&quot;&quot;
+    job = Job(user_id=user_id, chat_id=user_id, url=URL(url), adapter=adapter or DirectLinkAdapter(), lang=&quot;ru&quot;)
+    manager.reserve(job)
+    job.id = await storage.create_job(user_id, url, &quot;direct&quot;)
+    job.status = StatusMessage(bot, user_id, 1, &quot;Ссылка принята.&quot;, interval_s=0)
+    manager.activate(job)
+    return job
+
+
+async def wait_idle(manager, user_id=1, timeout=30):
+    &quot;&quot;&quot;Ждёт, пока у пользователя не останется активных задач.&quot;&quot;&quot;
+
+    async def loop():
+        &quot;&quot;&quot;Проверяет состояние очереди каждые 50 мс.&quot;&quot;&quot;
+        while manager.is_busy(user_id):
+            await asyncio.sleep(0.05)
+
+    await asyncio.wait_for(loop(), timeout)
+
+
+async def job_row(storage, job_id):
+    &quot;&quot;&quot;Возвращает из базы (статус, код ошибки, размер) задачи.&quot;&quot;&quot;
+    async with storage._db.execute(&quot;SELECT status, error_code, size_bytes FROM jobs WHERE id = ?&quot;, (job_id,)) as cur:
+        return tuple(await cur.fetchone())
+
+
+async def test_wav_converted_and_sent(env, source):
+    &quot;&quot;&quot;Ссылка на WAV → отправлен MP3 с метаданными и подписью, временные файлы удалены&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    job = await submit(manager, storage, bot, f&quot;{source}/The%20Band%20-%20Song.wav&quot;)
+    await wait_idle(manager)
+
+    assert len(bot.audio) == 1
+    sent = bot.audio[0]
+    assert sent[&quot;filename&quot;] == &quot;The Band - Song.mp3&quot;
+    assert sent[&quot;performer&quot;] == &quot;The Band&quot; and sent[&quot;title&quot;] == &quot;Song&quot;
+    assert sent[&quot;duration&quot;] == 3
+    assert &quot;Лицензия: не указана&quot; in sent[&quot;caption&quot;]
+    assert bot.edits[-1] == &quot;Готово ✅&quot;
+    assert &quot;Конвертирую в MP3…&quot; in bot.edits
+    status, code, size = await job_row(storage, job.id)
+    assert (status, code) == (&quot;done&quot;, None) and size == sent[&quot;size&quot;]
+    history, total = await storage.download_history(job.user_id, 0, 8)
+    assert total == 1 and history[0].id == job.id
+    assert (history[0].artist, history[0].title) == (&quot;The Band&quot;, &quot;Song&quot;)
+    assert not manager.job_dir(job).exists()
+
+
+class AlbumAdapter(DirectLinkAdapter):
+    &quot;&quot;&quot;Источник, у которого любая ссылка — альбом из двух треков.&quot;&quot;&quot;
+
+    async def resolve(self, url, http):
+        &quot;&quot;&quot;Вызывает TrackChoice, как настоящие источники для альбома.&quot;&quot;&quot;
+        raise TrackChoice(&quot;Best {hits}&quot;, [TrackOption(f&quot;{url}/Band%20-%20{n}.wav&quot;, n, &quot;Band&quot;, 65, &quot;WAV&quot;, 11_466_000) for n in (&quot;One&quot;, &quot;Two&quot;)])
+
+
+@pytest.mark.parametrize(
+    &quot;fallback&quot;,
+    [
+        case(&quot;MP3 подготовлен → перед отправкой остались результат и обложка&quot;, False),
+        case(&quot;Ошибка записи тегов → отправлен исходный MP3, незаконченная копия удалена&quot;, True),
+    ],
+)
+async def test_only_needed_files_remain_for_upload(env, tmp_path, monkeypatch, fallback):
+    &quot;&quot;&quot;Upload keeps only the final audio and cover, including the original MP3 if retagging fails.&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    name = &quot;song.mp3&quot; if fallback else &quot;song.wav&quot;
+    track = make_audio(tmp_path / name, seconds=1)
+    art = make_image(tmp_path / &quot;art.png&quot;)
+    sent = []
+
+    class WithCover(DirectLinkAdapter):
+        &quot;&quot;&quot;Добавляет к прямой ссылке тестовую обложку.&quot;&quot;&quot;
+
+        async def resolve(self, url, http):
+            &quot;&quot;&quot;Возвращает данные трека и адрес обложки.&quot;&quot;&quot;
+            info = await super().resolve(url, http)
+            info.thumbnail_url = &quot;https://public.test/art.png&quot;
+            return info
+
+    async def download(url, dest, **kwargs):
+        &quot;&quot;&quot;Копирует в каталог задачи локальный тестовый файл.&quot;&quot;&quot;
+        return dest.write_bytes((art if str(url).endswith(&quot;.png&quot;) else track).read_bytes())
+
+    async def failed_tags(src, dst, tags, cover):
+        &quot;&quot;&quot;Имитирует ошибку записи тегов в MP3.&quot;&quot;&quot;
+        dst.write_bytes(b&quot;unfinished&quot;)
+        raise BotError(&quot;E-CV-FAIL&quot;)
+
+    async def send(**kwargs):
+        &quot;&quot;&quot;Запоминает файлы на диске в момент начала отправки.&quot;&quot;&quot;
+        path = Path(kwargs[&quot;audio&quot;].path)
+        sent.append((path.name, {p.name for p in path.parent.iterdir()}, path.read_bytes()))
+
+    monkeypatch.setattr(manager._http, &quot;download&quot;, download)
+    monkeypatch.setattr(manager._media, &quot;retag_mp3&quot;, failed_tags)
+    monkeypatch.setattr(bot, &quot;send_audio&quot;, send)
+    job = await submit(manager, storage, bot, f&quot;https://public.test/{name}&quot;, adapter=WithCover())
+    await wait_idle(manager)
+    assert (await job_row(storage, job.id))[0] == &quot;done&quot;
+    expected = &quot;source&quot; if fallback else &quot;out.mp3&quot;
+    assert sent[0][:2] == (expected, {expected, &quot;cover.jpg&quot;})
+    if fallback:
+        assert sent[0][2] == track.read_bytes()
+    assert not manager.job_dir(job).exists()
+
+
+async def test_album_is_offered_and_chosen_track_is_sent(env, source):
+    &quot;&quot;&quot;Ссылка на альбом и выбор трека → отправлен именно выбранный MP3&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    job = await submit(manager, storage, bot, f&quot;{source}/album&quot;, adapter=AlbumAdapter())
+    await wait_idle(manager)
+    assert bot.edits[-1].startswith(&quot;💿 Best {hits}\nТреков: 2.&quot;)
+    assert bot.edits[-1].endswith(&quot;\nНа кнопках — формат и размер исходного файла.&quot;)
+    buttons = [row[0] for row in bot.markups[-1].inline_keyboard]
+    assert [b.text for b in buttons] == [&quot;1. One · 1:05 · WAV 11 МБ&quot;, &quot;2. Two · 1:05 · WAV 11 МБ&quot;]
+    assert [b.callback_data for b in buttons] == [f&quot;pick:{job.id}:0&quot;, f&quot;pick:{job.id}:1&quot;]
+    assert bot.audio == [] and not manager.job_dir(job).exists()
+    assert (await job_row(storage, job.id))[:2] == (&quot;choice&quot;, None)
+    assert (await storage.stats(0))[&quot;errors&quot;] == []  # список — не ошибка
+
+    chosen = manager.menus.get(job.id, 1).options[1].url.replace(&quot;/album/&quot;, &quot;/&quot;)
+    await submit(manager, storage, bot, chosen)
+    await wait_idle(manager)
+    assert [a[&quot;filename&quot;] for a in bot.audio] == [&quot;Band - Two.mp3&quot;]
+    assert bot.markups[-1] is None  # под «Готово» кнопок нет
+
+
+async def test_too_long_recording(env, source):
+    &quot;&quot;&quot;Запись длиннее допустимого времени конвертации → отказ по длительности (E-DUR-LONG)&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory(max_duration_min=0)
+    job = await submit(manager, storage, bot, f&quot;{source}/The%20Band%20-%20Song.wav&quot;)
+    await wait_idle(manager)
+    assert bot.audio == []
+    assert bot.edits[-1] == &quot;Запись слишком длинная (максимум 0 мин.)&quot;
+    assert (await job_row(storage, job.id))[:2] == (&quot;failed&quot;, &quot;E-DUR-LONG&quot;)
+
+
+async def test_result_too_large(env, source):
+    &quot;&quot;&quot;Готовый MP3 превысил лимит → отказ по размеру (E-SIZE-FILE), временные файлы удалены&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory(max_file_bytes=1000)
+    job = await submit(manager, storage, bot, f&quot;{source}/The%20Band%20-%20Song.wav&quot;)
+    await wait_idle(manager)
+    assert bot.audio == []
+    assert (await job_row(storage, job.id))[:2] == (&quot;failed&quot;, &quot;E-SIZE-FILE&quot;)
+    assert not manager.job_dir(job).exists()
+
+
+async def test_ban_during_download(env, source):
+    &quot;&quot;&quot;Блокировка пользователя во время скачивания → задание остановлено, файлы очищены&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    job = await submit(manager, storage, bot, f&quot;{source}/slow.wav&quot;)
+    for _ in range(100):
+        if manager.job_dir(job).joinpath(&quot;source&quot;).exists():
+            break
+        await asyncio.sleep(0.05)
+    assert await manager.block_user_job(1)
+    await wait_idle(manager)
+    assert bot.edits[-1] == &quot;Доступ к боту ограничен&quot;
+    assert (await job_row(storage, job.id))[:2] == (&quot;cancelled&quot;, &quot;E-BANNED&quot;)
+    assert not manager.job_dir(job).exists()
+
+
+async def test_cover_runs_concurrently_and_is_stopped_before_cleanup(env, source, monkeypatch):
+    &quot;&quot;&quot;Обложка загружается медленно → скачивание аудио идёт параллельно, при блокировке обе операции остановлены&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+
+    class WithCover(DirectLinkAdapter):
+        async def resolve(self, url, http):
+            info = await super().resolve(url, http)
+            info.thumbnail_url = f&quot;{source}/cover&quot;
+            return info
+
+    async def slow_cover(job, info, tmp):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            assert tmp.exists()
+            stopped.set()
+
+    monkeypatch.setattr(manager, &quot;_fetch_cover&quot;, slow_cover)
+    job = await submit(manager, storage, bot, f&quot;{source}/slow.wav&quot;, adapter=WithCover())
+    await asyncio.wait_for(started.wait(), 3)
+    await manager.block_user_job(1)
+    await wait_idle(manager)
+    assert stopped.is_set() and not manager.job_dir(job).exists()
+    assert (await job_row(storage, job.id))[0] == &quot;cancelled&quot;
+
+
+async def test_ban_removes_queued_job(env, source):
+    &quot;&quot;&quot;Пользователя заблокировали во время ожидания → его задание снято с очереди&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory()
+    first = await submit(manager, storage, bot, f&quot;{source}/slow.wav&quot;, user_id=1)
+    second = await submit(manager, storage, bot, f&quot;{source}/The%20Band%20-%20Song.wav&quot;, user_id=2)
+    assert manager.queued == 1
+    assert await manager.block_user_job(2)
+    assert manager.queued == 0 and not manager.is_busy(2)
+    assert (await job_row(storage, second.id))[:2] == (&quot;cancelled&quot;, &quot;E-BANNED&quot;)
+    await manager.block_user_job(1)
+    await wait_idle(manager, 1)
+    assert (await job_row(storage, first.id))[0] == &quot;cancelled&quot;
+
+
+async def test_one_active_job_per_user_and_queue_limit(env, source):
+    &quot;&quot;&quot;Одно место в очереди → повтор от занятого пользователя отклонён, переполнение даёт E-QUEUE-FULL&quot;&quot;&quot;
+    factory, storage, bot = env
+    manager = factory(queue_max=1)
+    await submit(manager, storage, bot, f&quot;{source}/slow.wav&quot;, user_id=1)
+    await asyncio.sleep(0.2)  # первая задача ушла в работу
+    with pytest.raises(BotError) as err:
+        manager.reserve(Job(user_id=1, chat_id=1, url=URL(source), adapter=DirectLinkAdapter(), lang=&quot;ru&quot;))
+    assert err.value.code == &quot;E-BUSY&quot;
+    position = manager.reserve(Job(user_id=2, chat_id=2, url=URL(source), adapter=DirectLinkAdapter(), lang=&quot;ru&quot;))
+    assert position == 1
+    with pytest.raises(BotError) as err:
+        manager.reserve(Job(user_id=3, chat_id=3, url=URL(source), adapter=DirectLinkAdapter(), lang=&quot;ru&quot;))
+    assert err.value.code == &quot;E-QUEUE-FULL&quot;
+    await manager.block_user_job(2)
+    await manager.block_user_job(1)
+    await wait_idle(manager, 1)
+
+async def test_two_downloads_and_twenty_waiting(env, tmp_path, monkeypatch):
+    &quot;&quot;&quot;Две активные задачи и 20 ожидающих → 21-я отклонена, обе активные получают MP3, медиапроцессы идут по одному&quot;&quot;&quot;
+    from musicbot import media
+
+    # Синхронизация в обработчике HTTP подтверждает перекрытие запросов независимо от скорости компьютера.
+    wav = make_audio(tmp_path / &quot;test.wav&quot;, seconds=3, codec_args=(&quot;-ac&quot;, &quot;2&quot;))
+    first_request = asyncio.Event()
+    both = asyncio.Event()
+    resume = asyncio.Event()
+
+    async def pair(request):
+        if first_request.is_set():
+            both.set()
+        first_request.set()
+        await asyncio.wait_for(resume.wait(), 15)
+        return web.FileResponse(wav, headers={&quot;Content-Type&quot;: &quot;audio/wav&quot;})
+
+    running = peak = calls = 0
+    original = media.run_tool
+
+    async def monitor(*args, **kwargs):
+        nonlocal running, peak, calls
+        running += 1
+        peak = max(peak, running)
+        calls += 1
+        try:
+            return await original(*args, **kwargs)
+        finally:
+            running -= 1
+
+    monkeypatch.setattr(media, &quot;run_tool&quot;, monitor)
+    app = web.Application()
+    app.router.add_get(&quot;/test.wav&quot;, pair)
+    async with TestServer(app, host=&quot;127.0.0.1&quot;) as server:
+        url = f&quot;http://public.test:{server.port}/test.wav&quot;
+        factory, storage, bot = env
+        q = factory(workers=2, queue_max=20)
+        jobs = [await submit(q, storage, bot, url, user_id=uid) for uid in (1, 2)]
+        await asyncio.wait_for(both.wait(), 10)
+        pending = [Job(uid, uid, URL(url), DirectLinkAdapter(), &quot;ru&quot;) for uid in range(3, 24)]
+        try:
+            assert [q.reserve(j) for j in pending[:20]] == list(range(1, 21))
+            with pytest.raises(BotError) as rejected:
+                q.reserve(pending[20])
+            assert rejected.value.code == &quot;E-QUEUE-FULL&quot;
+            assert q.running == 2 and q.queued == 20 and not q.is_busy(23)
+        finally:
+            for j in pending:
+                q.release(j)
+            resume.set()
+        await asyncio.gather(wait_idle(q, 1), wait_idle(q, 2))
+        assert peak == 1 and calls == 4
+        assert len(bot.audio) == 2 and {m[&quot;chat_id&quot;] for m in bot.audio} == {1, 2}
+        for job in jobs:
+            assert (await job_row(storage, job.id))[0] == &quot;done&quot;
+            assert not q.job_dir(job).exists()
+</code></pre></article></main></body></html>

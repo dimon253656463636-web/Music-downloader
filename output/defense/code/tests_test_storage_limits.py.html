@@ -1,0 +1,192 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_storage_limits.py</h2><pre><code>&quot;&quot;&quot;Хранилище и лимиты запросов (TC-08).&quot;&quot;&quot;
+
+import sqlite3
+
+import pytest
+
+from musicbot.config import Settings
+from musicbot.errors import BotError
+from musicbot.ratelimit import RateLimiter
+from musicbot.storage import Storage
+
+pytestmark = pytest.mark.integration
+
+
+class Clock:
+    &quot;&quot;&quot;Управляемые часы: тест сам сдвигает время.&quot;&quot;&quot;
+
+    def __init__(self, now=1_000_000.0):
+        &quot;&quot;&quot;Запоминает начальное время.&quot;&quot;&quot;
+        self.now = now
+
+    def __call__(self):
+        &quot;&quot;&quot;Возвращает текущее время теста.&quot;&quot;&quot;
+        return self.now
+
+
+@pytest.fixture
+async def env():
+    &quot;&quot;&quot;Создаёт базу в памяти с управляемыми часами.&quot;&quot;&quot;
+    clock = Clock()
+    storage = await Storage.open(&quot;:memory:&quot;, clock=clock)
+    yield storage, clock
+    await storage.close()
+
+
+async def test_rate_limit_per_minute(env):
+    &quot;&quot;&quot;Пять запросов за первые 5 с, затем шестой → отказ с паузой 55 с, после паузы запрос принят&quot;&quot;&quot;
+    storage, clock = env
+    limiter = RateLimiter(storage, Settings(bot_token=&quot;x&quot;, rate_per_min=5, rate_per_day=50))
+    for _ in range(5):
+        await limiter.check_and_count(1)
+        clock.now += 1
+    with pytest.raises(BotError) as err:
+        await limiter.check_and_count(1)
+    assert err.value.code == &quot;E-RATE&quot;
+    assert err.value.params[&quot;seconds&quot;] == 55
+    clock.now += err.value.params[&quot;seconds&quot;]
+    await limiter.check_and_count(1)
+
+
+async def test_rate_limit_per_day(env):
+    &quot;&quot;&quot;Тестовый лимит 3 за сутки → четвёртый запрос отклонён, через 24 часа доступ восстановлен&quot;&quot;&quot;
+    storage, clock = env
+    limiter = RateLimiter(storage, Settings(bot_token=&quot;x&quot;, rate_per_min=100, rate_per_day=3))
+    for _ in range(3):
+        await limiter.check_and_count(1)
+        clock.now += 120
+    with pytest.raises(BotError):
+        await limiter.check_and_count(1)
+    clock.now += 24 * 3600
+    await limiter.check_and_count(1)
+
+
+async def test_auto_ban_after_violations(env):
+    &quot;&quot;&quot;Тестовый порог 3 нарушения → блокировка на час начинается с третьего нарушения&quot;&quot;&quot;
+    storage, clock = env
+    limiter = RateLimiter(storage, Settings(bot_token=&quot;x&quot;, violations_per_hour=3, auto_ban_minutes=60))
+    await storage.touch_user(7, &quot;ru&quot;)
+    assert not await limiter.register_violation(7)
+    assert not await limiter.register_violation(7)
+    assert await limiter.register_violation(7)
+    user = await storage.get_user(7)
+    assert user.is_banned(clock.now)
+    assert not user.is_banned(clock.now + 3601)
+
+
+async def test_touch_user_keeps_language(env):
+    &quot;&quot;&quot;Повторный вход → сохранён выбранный язык&quot;&quot;&quot;
+    storage, _ = env
+    assert (await storage.touch_user(1, &quot;ru&quot;)).language == &quot;ru&quot;
+    await storage.set_language(1, &quot;en&quot;)
+    assert (await storage.touch_user(1, &quot;ru&quot;)).language == &quot;en&quot;
+
+
+async def test_interrupted_jobs(env):
+    &quot;&quot;&quot;Перезапуск при незавершённых заданиях → прерванные задания найдены и отмечены&quot;&quot;&quot;
+    storage, _ = env
+    await storage.touch_user(3, &quot;en&quot;)
+    running = await storage.create_job(3, &quot;u&quot;, &quot;direct&quot;)
+    await storage.update_job(running, status=&quot;downloading&quot;)
+    done = await storage.create_job(3, &quot;u&quot;, &quot;direct&quot;)
+    await storage.update_job(done, status=&quot;done&quot;)
+    interrupted = await storage.take_interrupted_jobs()
+    assert [(j.id, j.user_id, j.language) for j in interrupted] == [(running, 3, &quot;en&quot;)]
+    assert await storage.take_interrupted_jobs() == []
+    stats = await storage.stats(0)
+    assert stats[&quot;errors&quot;] == [(&quot;E-RESTART&quot;, 1)]
+
+
+async def test_domain_bans_cached(env):
+    &quot;&quot;&quot;Домен заблокирован и разблокирован → список запретов обновляется в обоих случаях&quot;&quot;&quot;
+    storage, _ = env
+    await storage.ban_domain(&quot;bad.example&quot;)
+    assert &quot;bad.example&quot; in storage.banned_domains
+    assert await storage.unban_domain(&quot;bad.example&quot;)
+    assert not await storage.unban_domain(&quot;bad.example&quot;)
+    assert storage.banned_domains == set()
+
+
+async def test_history_migrates_existing_database_and_survives_restart(tmp_path):
+    &quot;&quot;&quot;Обновление старой базы и перезапуск → история загрузок сохраняется&quot;&quot;&quot;
+    path = tmp_path / &quot;old.sqlite3&quot;
+    db = sqlite3.connect(path)
+    db.executescript(&quot;&quot;&quot;
+        CREATE TABLE jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, url TEXT, source TEXT, status TEXT,
+            error_code TEXT, created_at REAL, started_at REAL, finished_at REAL, size_bytes INTEGER, duration_s REAL
+        );
+        INSERT INTO jobs(user_id, url, status, created_at, finished_at) VALUES (7, &#x27;old&#x27;, &#x27;done&#x27;, 100, 110);
+    &quot;&quot;&quot;)
+    db.close()
+    storage = await Storage.open(path)
+    try:
+        job = await storage.create_job(7, &quot;new&quot;, &quot;direct&quot;, status=&quot;done&quot;)
+        await storage.update_job(job, title=&quot;Title&quot;, artist=&quot;Artist&quot;)
+    finally:
+        await storage.close()
+    storage = await Storage.open(path)
+    try:
+        items, total = await storage.download_history(7, 100, 8)
+        assert total == 2
+        assert [(item.url, item.title, item.artist) for item in items] == [
+            (&quot;new&quot;, &quot;Title&quot;, &quot;Artist&quot;), (&quot;old&quot;, None, None)
+        ]
+        assert items[-1].downloaded_at == 110
+        assert await storage.download_url(7, items[-1].id, 100) == &quot;old&quot;
+        assert await storage.download_url(7, items[-1].id, 101) is None
+        assert (await storage.download_history(7, 101, 8))[1] == 1
+    finally:
+        await storage.close()
+
+
+async def test_purge(env):
+    &quot;&quot;&quot;Очистка базы → устаревшие записи удалены, свежие сохранены&quot;&quot;&quot;
+    storage, clock = env
+    await storage.create_job(1, &quot;old&quot;, None, status=&quot;rejected&quot;, error_code=&quot;E-FMT&quot;)
+    clock.now += 31 * 86400
+    await storage.create_job(1, &quot;new&quot;, None, status=&quot;rejected&quot;, error_code=&quot;E-FMT&quot;)
+    await storage.purge(clock.now - 30 * 86400)
+    assert (await storage.stats(0))[&quot;requests&quot;] == 1
+
+
+async def test_stats_exclude_unsent_audio_and_count_seven_days(env):
+    &quot;&quot;&quot;Недельная статистика → показаны семь суток, неотправленное аудио исключено из объёма&quot;&quot;&quot;
+    storage, clock = env
+    await storage.create_job(7, &quot;older&quot;, &quot;direct&quot;, status=&quot;done&quot;)
+    clock.now += 8 * 86400
+    job = await storage.create_job(8, &quot;today&quot;, &quot;direct&quot;)
+    await storage.update_job(job, started_at=clock.now + 2, finished_at=clock.now + 5, status=&quot;done&quot;,
+                             size_bytes=2_000_000, duration_s=120)
+    clock.now += 5
+    bad = await storage.create_job(8, &quot;bad&quot;, &quot;direct&quot;, status=&quot;failed&quot;)
+    await storage.update_job(bad, size_bytes=10_000_000, duration_s=3600)
+    for status in (&quot;choice&quot;, &quot;cancelled&quot;, &quot;rejected&quot;):
+        await storage.create_job(8, &quot;other&quot;, &quot;archive.org&quot;, status=status)
+    stats = await storage.stats(clock.now - 86400)
+    assert stats[&quot;bytes_sent&quot;] == 2_000_000 and stats[&quot;audio_seconds&quot;] == 120
+    assert stats[&quot;wait_s&quot;] == 2 and stats[&quot;processing_s&quot;] == 3
+    assert stats[&quot;requests&quot;] == 5 and stats[&quot;users&quot;] == 1
+    assert all(stats[k] == 1 for k in (&quot;failed&quot;, &quot;done&quot;, &quot;albums&quot;, &quot;interrupted&quot;, &quot;rejected&quot;))
+    assert await storage.daily_downloads(clock.now) == [0, 0, 0, 0, 0, 0, 1]
+</code></pre></article></main></body></html>

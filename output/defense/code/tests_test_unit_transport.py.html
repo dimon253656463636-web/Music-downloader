@@ -1,0 +1,221 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_unit_transport.py</h2><pre><code>&quot;&quot;&quot;Границы HTTP и Telegram без сокетов, реальных сообщений и пауз.&quot;&quot;&quot;
+
+import asyncio
+from unittest.mock import AsyncMock, Mock, call
+
+import pytest
+from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
+from aiogram.methods import GetMe
+from yarl import URL
+
+from musicbot import net, tg
+from musicbot.errors import BotError
+from tests.scenarios import case
+
+pytestmark = pytest.mark.unit
+URL1 = &quot;https://test.example/file.mp3&quot;
+
+
+def response(status=200, body=b&quot;1234&quot;, mime=&quot;audio/mpeg&quot;, location=None, size=None):
+    async def chunks(chunk_size):
+        assert chunk_size &gt; 0
+        yield body[:2]
+        yield body[2:]
+
+    reply = Mock(status=status, headers={&quot;Content-Type&quot;: mime}, content_length=size)
+    if location:
+        reply.headers[&quot;Location&quot;] = location
+    reply.content.iter_chunked = chunks
+    return reply
+
+
+@pytest.fixture
+async def client(monkeypatch):
+    resolver = AsyncMock()
+    session = AsyncMock()
+    connector = Mock()
+    monkeypatch.setattr(net.aiohttp, &quot;TCPConnector&quot;, connector)
+    start = Mock(return_value=session)
+    monkeypatch.setattr(net.aiohttp, &quot;ClientSession&quot;, start)
+    http = net.SafeHttp(user_agent=&quot;test&quot;, retries=1, backoff_s=0, host_check=Mock(), resolver=resolver)
+    await http.start()
+    await http.start()
+    connector.assert_called_once_with(resolver=resolver, limit=10)
+    assert start.call_count == 1 and start.call_args.kwargs[&quot;trust_env&quot;] is False
+    yield http, session.get
+    await http.close()
+    session.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    &quot;ips&quot;,
+    [
+        case(&quot;Сервер имён не вернул адресов → соединение запрещено&quot;, []),
+        case(&quot;Сервер имён вернул локальный адрес → соединение запрещено&quot;, [&quot;127.0.0.1&quot;]),
+        case(&quot;Вместе с публичным адресом получен частный → отклонён весь ответ&quot;, [&quot;8.8.8.8&quot;, &quot;10.1.2.3&quot;]),
+        case(&quot;Сервер имён вернул только публичный адрес → разрешено соединение&quot;, [&quot;8.8.8.8&quot;]),
+    ],
+)
+async def test_dns_rejects_entire_mixed_answer(ips):
+    inner = AsyncMock()
+    inner.resolve.return_value = [{&quot;host&quot;: ip} for ip in ips]
+    resolver = net.GuardedResolver(inner)
+    if ips == [&quot;8.8.8.8&quot;]:
+        assert await resolver.resolve(&quot;test.example&quot;) == inner.resolve.return_value
+    else:
+        with pytest.raises(net.UnsafeAddressError):
+            await resolver.resolve(&quot;test.example&quot;)
+    await resolver.close()
+    inner.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    &quot;limit,declared,err&quot;,
+    [
+        case(&quot;4 байта без указанного размера при лимите 5 → файл сохранён целиком&quot;, 5, None, None),
+        case(&quot;Заявлено и получено ровно 4 байта при лимите 4 → файл сохранён&quot;, 4, 4, None),
+        case(&quot;Заявлено 4 байта при лимите 3 → отказ по размеру источника ({err})&quot;, 3, 4, &quot;E-SIZE-SOURCE&quot;),
+        case(
+            &quot;Размер неизвестен, получено 4 байта при лимите 3 → чтение прервано ({err})&quot;,
+            3,
+            None,
+            &quot;E-SIZE-SOURCE&quot;,
+        ),
+    ],
+)
+async def test_download_compares_header_and_stream(client, tmp_path, limit, declared, err):
+    http, get = client
+    first = response(302, location=&quot;/new.mp3&quot;)
+    last = response(size=declared)
+    get.side_effect = [first, last]
+    target = tmp_path / &quot;output&quot;
+    fetch = http.download(URL1, target, max_bytes=limit, timeout_s=1)
+    if err:
+        with pytest.raises(BotError) as exc:
+            await fetch
+        assert exc.value.code == err
+    else:
+        assert await fetch == 4
+        assert target.read_bytes() == b&quot;1234&quot;
+    assert get.await_args_list[-1] == call(URL(&quot;https://test.example/new.mp3&quot;), allow_redirects=False)
+    assert http._host_check.call_count == 2
+    first.release.assert_called_once()
+    last.release.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    &quot;replies,reason&quot;,
+    [
+        case(
+            &quot;Ответы 429 и 503 → после одной повторной попытки загрузка прекращена ({reason})&quot;,
+            [response(429), response(503)],
+            &quot;E-DL-FAIL&quot;,
+        ),
+        case(&quot;Файл не найден, код 404 → запрос не повторяется ({reason})&quot;, [response(404)], &quot;E-DL-FAIL&quot;),
+        case(
+            &quot;Ответ источника содержит некорректный JSON → данные отклонены ({reason})&quot;,
+            [response(body=b&quot;{oops&quot;)],
+            &quot;E-DL-FAIL&quot;,
+        ),
+        case(
+            &quot;Ответ JSON больше 4 байт → данные отклонены ({reason})&quot;, [response(body=b&quot;[123]&quot;)], &quot;E-DL-FAIL&quot;
+        ),
+        case(
+            &quot;Повторяется одно перенаправление → запросы остановлены ({reason})&quot;,
+            [response(302, location=URL1)] * 4,
+            &quot;E-DL-FAIL&quot;,
+        ),
+        case(
+            &quot;Источник заблокирован → отказ без повторов ({reason})&quot;,
+            [BotError(&quot;E-URL-BLOCKED&quot;)],
+            &quot;E-URL-BLOCKED&quot;,
+        ),
+        case(
+            &quot;Обнаружен внутренний адрес → запрос отклонён без повтора ({reason})&quot;,
+            [net.UnsafeAddressError(&quot;private&quot;)],
+            &quot;E-URL-INVALID&quot;,
+        ),
+        case(
+            &quot;Первая попытка превысила время ожидания → повтор успешно вернул данные&quot;,
+            [asyncio.TimeoutError(), response(body=b&quot;[2]&quot;)],
+            None,
+        ),
+    ],
+)
+async def test_retry_policy_and_json(client, replies, reason):
+    http, get = client
+    get.side_effect = replies
+    if reason:
+        with pytest.raises(BotError) as exc:
+            await http.get_json(URL1, max_bytes=4)
+        assert exc.value.code == reason
+    else:
+        assert await http.get_json(URL1, max_bytes=4) == [2]
+    assert get.await_count == len(replies)
+
+
+@pytest.mark.parametrize(&quot;mime&quot;, [&quot;application/zip&quot;, &quot;text/html; charset=utf-8&quot;])
+async def test_download_rejects_non_audio_before_writing(client, tmp_path, mime):
+    &quot;&quot;&quot;Источник вернул «{mime}» вместо аудио → отказ до записи на диск (E-FMT)&quot;&quot;&quot;
+    http, get = client
+    get.return_value = response(mime=mime)
+    with pytest.raises(BotError) as exc:
+        await http.download(URL1, tmp_path / &quot;file&quot;, max_bytes=500, timeout_s=1)
+    assert exc.value.code == &quot;E-FMT&quot; and not (tmp_path / &quot;file&quot;).exists()
+
+
+async def test_telegram_retry_budget(monkeypatch):
+    &quot;&quot;&quot;Telegram каждый раз просит подождать 6 с → после 5 пауз и 6 попыток повторы прекращены&quot;&quot;&quot;
+    delay = AsyncMock()
+    monkeypatch.setattr(tg.asyncio, &quot;sleep&quot;, delay)
+    retry = TelegramRetryAfter(method=GetMe(), message=&quot;slow&quot;, retry_after=6)
+    request = AsyncMock(side_effect=retry)
+    with pytest.raises(TelegramRetryAfter):
+        await tg.tg_call(request)
+    assert request.await_count == 6 and delay.await_args_list == [call(6)] * 5
+
+
+@pytest.mark.parametrize(
+    &quot;exc&quot;,
+    [
+        case(&quot;Несколько быстрых статусов → отправлено одно итоговое изменение без кнопок&quot;, None),
+        case(
+            &quot;Telegram отклонил обновление статуса → повторной правки и сбоя задания нет&quot;,
+            TelegramBadRequest(method=GetMe(), message=&quot;invalid&quot;),
+        ),
+        case(&quot;Системная ошибка при обновлении статуса → повторной правки и сбоя задания нет&quot;, OSError()),
+    ],
+)
+async def test_single_status_edit_coalesces_updates(monkeypatch, exc):
+    delay = AsyncMock()
+    monkeypatch.setattr(tg.asyncio, &quot;sleep&quot;, delay)
+    bot = AsyncMock()
+    bot.edit_message_text.side_effect = exc
+    status = tg.StatusMessage(bot, 7, 13, &quot;accepted&quot;)
+    status.set(&quot;fetching&quot;)
+    status.set(&quot;uploading&quot;)
+    await status.finish(&quot;sent&quot;)
+    status.set(&quot;late&quot;)
+    assert 2.5 &lt; delay.await_args.args[0] &lt;= 3
+    bot.edit_message_text.assert_awaited_once_with(chat_id=7, message_id=13, text=&quot;sent&quot;, reply_markup=None)
+</code></pre></article></main></body></html>

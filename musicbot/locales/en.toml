@@ -4,31 +4,30 @@
 # Persistent buttons at the bottom of the chat. Other texts refer to them as {btn_sources}, {btn_help}, etc.
 sources = "🎵 Sources"
 help = "❓ Help"
-cancel = "⛔ Cancel task"
 lang = "🌐 Language"
 about = "ℹ️ About bot"
+history = "🕘 History"
+complaint = "🚩 Report an issue"
 stats = "📊 Statistics"
-placeholder = "Send a link to a track"
+placeholder = "Track or album link"
 
 [start]
-welcome = """Hi! I download audio and send it to you as MP3. Send me a link to a track:
-• Internet Archive — an item page on archive.org;
+welcome = """Hi! I download audio and send it to you as MP3. Send me a link to a track or an album:
+• Internet Archive — an item or album page on archive.org;
 • Wikimedia Commons — an audio file page on commons.wikimedia.org or Wikipedia;
 • Jamendo — a track page on jamendo.com;
 • a direct link to an audio file (.mp3, .flac, .ogg, .opus, .m4a, .wav and more)."""
-terms = """Terms of use (draft):
-• only download content you have the right to: your own content, works under free licenses (e.g. Creative Commons) or in the public domain;
-• you are responsible for having the rights to the content you request;
-• the bot does not keep downloaded files and does not share them with other users;
-• only your Telegram ID, language and request records are stored; request records are deleted automatically after 30 days."""
+terms = """Terms of use
+Only download your own recordings or material you have permission to download. By tapping “I accept the terms”, you confirm that you have this right.
+The bot uses your Telegram ID, language, acceptance time and restrictions. Links and job results are retained until scheduled cleanup, normally after 30 days. Temporary audio files are removed after processing. Messages and files delivered in Telegram remain there."""
 terms_link = "Full terms: {url}"
 privacy_link = "Privacy policy: {url}"
 accept_button = "I accept the terms"
-accepted = "Terms accepted. Send me a link to a track — the control buttons are at the bottom of the screen."
-ready = "Send me a link to a track — the control buttons are at the bottom of the screen."
+accepted = "Terms accepted. Send a link to a track or album."
+ready = "Send a link to a track or album. To download a track again, open “{btn_history}”."
 
 [help]
-text = """How to use: send one link to a track from a supported source («{btn_sources}» button) and I will send you an MP3.
+text = """How to use: send one link to a track or an album from a supported source («{btn_sources}» button) and I will send you an MP3.
 
 Limits:
 • one track at a time: send a link to an album and the bot will offer a list of its tracks to choose from;
@@ -36,23 +35,27 @@ Limits:
 • at most {per_min} requests per minute and {per_day} per day, one task at a time.
 
 Buttons at the bottom of the screen:
-• {btn_sources} — where you can download from;
-• {btn_cancel} — stop the current download;
-• {btn_lang} — Russian or English."""
+• {btn_history} — view your downloads and download tracks again
+• {btn_sources} — supported sources
+• {btn_help} — how to use the bot
+• {btn_lang} — Russian or English
+• {btn_about} — bot description and version
+
+Follow the progress in the status message. Wait for the current download to finish before sending another link."""
 # Appended to the help only if owner_contact is set in config.toml.
 contact = "Copyright complaints and questions: {contact}"
+complaint = "Tap “{btn_complaint}” and reply to the prompt to reach the owner."
 
 [about]
 text = """ℹ️ About the bot
 
 The bot downloads music from open sources and sends it to the chat as MP3 — with the title, artist, cover and the track's licence.
 
-• How to use: just send a link to a track.
+• How to use: just send a link to a track or an album. You can pick the track you want from an album.
 • Where you can download from — the «{btn_sources}» button.
 • Accepted: mp3, flac, ogg, opus, m4a, wav and other formats; the result is always an MP3 up to 50 MB.
-• Downloaded files are not stored and are never shared with other users.
-
-Version {version}"""
+• Downloaded files are not stored and are never shared with other users."""
+version = "Version {version}"
 
 [sources]
 header = "Supported sources:"
@@ -60,6 +63,14 @@ archive_org = "Internet Archive"
 wikimedia = "Wikimedia Commons"
 jamendo = "Jamendo"
 direct = "Direct links to audio files"
+
+[history]
+header = """🕘 Downloads from the last {days} days
+
+Tap a track to download it again."""
+empty = "🕘 Your history is empty. Tracks I send you as MP3s will appear here."
+outdated = "This entry is unavailable. Open “{btn_history}” again."
+accepted = "Track accepted for download again."
 
 [album]
 choose = """💿 {title}
@@ -78,18 +89,12 @@ downloading = "Downloading…"
 converting = "Converting to MP3…"
 sending = "Sending the file…"
 done = "Done ✅"
-cancelled = "Task cancelled."
-cancel_button = "Cancel"
 
 [caption]
 source = "Source: {url}"
 license = "License: {license}"
 license_unknown = "License: not specified"
 author = "Author: {author}"
-
-[cancel]
-requested = "Cancelling the task."
-none = "No active tasks."
 
 [lang]
 choose = "Выберите язык / Choose language:"
@@ -99,6 +104,10 @@ set = "Language: English."
 unknown_command = "Unknown command. Please use the buttons at the bottom of the screen."
 
 [admin]
+reconnected = "🟢 Telegram connection restored. The bot is receiving messages again after {seconds} s of downtime."
+restarted = "⚠️ The bot recovered from a crash after {seconds} s of downtime. Check the error log."
+job_failure = "⚠️ Internal error while processing a track. Check the bot log and free disk space."
+storage_failure = "⚠️ Error saving a result or cleaning up data. Check the database and temporary folder."
 usage_ban = "Usage: /ban ID [hours]"
 usage_unban = "Usage: /unban ID"
 usage_ban_domain = "Usage: /ban_domain domain"
@@ -111,24 +120,29 @@ not_banned = "User {user_id} is not banned."
 domain_banned = "Domain {domain} and its subdomains are banned."
 domain_unbanned = "Domain {domain} unbanned."
 domain_not_banned = "Domain {domain} was not banned."
-job_cancelled = "The active task was cancelled."
+job_interrupted = "The active task was interrupted by the block."
 ffmpeg_missing = "⚠️ ffmpeg or ffprobe not found — conversion will not work. Check PATH or FFMPEG_PATH / FFPROBE_PATH."
 stats_header = "📊 Statistics"
 stats_queue = "Queue: {queued}, running: {running}"
+trend = """Downloads over 7 days, oldest first
+{daily}"""
 stats_period = """{title}
-Requests: {requests}
-Succeeded: {done}
-Errors: {errors}
-Users: {users}
-Sources: {sources}"""
+Jobs {requests} · users with jobs {users}
+Album lists {albums}
+Sent {done} · failed {failed} · success {success}
+Rejected {rejected} · interrupted {interrupted}
+Audio {minutes} min · volume {mb} MB
+Avg. wait {wait} s · processing {processing} s
+Error and rejection codes — {errors}
+Sources — {sources}"""
 period_day = "Last 24 hours"
 period_week = "Last 7 days"
 period_all = "All time (within retention period)"
 none = "none"
 
 [errors]
-E-URL-NONE = "Send a link to an audio file from a supported source. List — «{btn_sources}» button"
-E-URL-INVALID = "Could not accept the link. Make sure it starts with http or https"
+E-URL-NONE = "Send a link to an audio file or album. Example format — https://audio.example/track.mp3. Replace it with your own link. Tap “{btn_sources}” to see supported sites."
+E-URL-INVALID = "Use a public HTTP or HTTPS link without a username or password. Local and internal addresses are not allowed."
 E-URL-BLOCKED = "This link cannot be processed"
 E-SRC-UNSUPPORTED = "This source is not supported. Supported sources — «{btn_sources}» button"
 E-SRC-PROTECTED = "This service protects its content, downloading from it is not allowed. Open sources work — «{btn_sources}» button"
@@ -142,8 +156,24 @@ E-FMT = "No audio file found at this link"
 E-CV-FAIL = "Could not process the audio"
 E-SEND-FAIL = "Could not send the file to the chat. Please try again"
 E-RATE = "Too many requests. Try again in {seconds} s."
-E-BUSY = "Your previous task is still running. Cancel it — «{btn_cancel}» button"
+E-BUSY = "Your previous task is still running. Wait for it to finish, then send the link again."
 E-QUEUE-FULL = "The service is busy right now. Please try later"
 E-BANNED = "Access to the bot is restricted"
 E-RESTART = "The bot was restarted and your task was interrupted. Please send the link again"
 E-INTERNAL = "Something went wrong. Please try later"
+
+[contact]
+prompt = "Reply to this message to report an issue. Describe what happened and include a link to the recording if needed.\n\nThe owner will receive your text and Telegram ID. Do not send passwords or documents. Limit your report to 1,500 characters and one message per minute."
+placeholder = "Describe the issue"
+too_long = "Shorten your report to 1,500 characters."
+text_only = "Send your report as one text message without attachments."
+how = """To reach the owner, send /contact and up to 1,500 characters in one message.
+Example
+/contact Please review the link … I own the recording … You can reply to @username.
+The owner receives your text and Telegram ID. Do not send passwords or identity documents. Links in your report will not be downloaded."""
+long = "Shorten your message to 1,500 characters and send it again with /contact."
+wait = "You can send one message per minute. Please try again in a minute."
+unavailable = "The owner has not set up the inbox. Check Help for contact details."
+failed = "Your message could not be delivered. Try again in a minute."
+sent = "Your message was delivered to the owner."
+inbox = "Report from Telegram ID {sender}\n\n{body}"

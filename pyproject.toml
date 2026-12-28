@@ -8,3 +8,11 @@ requires-python = ">=3.10"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+# Результат каждой проверки выводится после завершения всех её этапов.
+verbosity_test_cases = -1
+console_output_style = "classic"
+markers = [
+    "scenario(description): входные данные и ожидаемая реакция для конкретного варианта",
+    "unit: isolated module tests with local doubles for external dependencies",
+    "integration: interaction of components, real SQLite, dispatcher, HTTP or media tools",
+]

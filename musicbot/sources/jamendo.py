@@ -87,9 +87,13 @@ class JamendoAdapter(SourceAdapter):
             if not isinstance(data, dict):
                 raise BotError("E-DL-FAIL", "unexpected jamendo response")
             headers = data.get("headers") or {}
+            if not isinstance(headers, dict):
+                raise BotError("E-DL-FAIL", "invalid Jamendo headers")
             if headers.get("status") not in _API_OK:
                 raise BotError("E-DL-FAIL", f"jamendo api error {headers.get('code')}: {headers.get('error_message')}")
             results = data.get("results") or []
+            if not isinstance(results, list):
+                raise BotError("E-DL-FAIL", "invalid Jamendo results")
             if results:
                 return results
         raise BotError("E-FMT", f"jamendo {selection} not found")
@@ -125,7 +129,7 @@ class JamendoAdapter(SourceAdapter):
             raise BotError("E-SRC-UNSUPPORTED", "not a jamendo url")
         kind, item_id = parsed
         if kind == "track":
-            track = (await self._fetch_tracks(http, id=item_id))[0]
+            track = (await self._fetch_tracks(http, id=item_id, type="single albumtrack"))[0]
         elif kind == "album":
             track = self._only_track(await self._fetch_tracks(http, album_id=item_id, limit=str(ALBUM_LIMIT)))
         else:

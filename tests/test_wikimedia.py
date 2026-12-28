@@ -5,6 +5,9 @@ from yarl import URL
 
 from musicbot.errors import BotError
 from musicbot.sources.wikimedia import WikimediaCommonsAdapter, file_name_from_url
+from tests.scenarios import case
+
+pytestmark = pytest.mark.unit
 
 # Сокращённый ответ MediaWiki API (formatversion=2) для File:Gymnopedie No. 1..ogg.
 GYMNOPEDIE = {
@@ -54,18 +57,38 @@ class StubHttp:
 @pytest.mark.parametrize(
     "link,name",
     [
-        pytest.param(
-            "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg", "Gymnopedie No. 1..ogg", id="commons-file-page"
+        case(
+            "Страница файла Commons → определено имя «{name}»",
+            "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg",
+            "Gymnopedie No. 1..ogg",
+            id="commons-file-page",
         ),
-        pytest.param("https://commons.m.wikimedia.org/wiki/File:A_b.flac", "A b.flac", id="mobile-site"),
-        pytest.param("https://ru.wikipedia.org/wiki/%D0%A4%D0%B0%D0%B9%D0%BB:Song.oga", "Song.oga", id="russian-wikipedia"),
-        pytest.param("https://commons.wikimedia.org/w/index.php?title=File:Song.wav&oldid=1", "Song.wav", id="old-page-version"),
-        pytest.param(
+        case(
+            "Мобильная версия Commons → определено имя «{name}»",
+            "https://commons.m.wikimedia.org/wiki/File:A_b.flac",
+            "A b.flac",
+            id="mobile-site",
+        ),
+        case(
+            "Страница файла в русской Википедии → определено имя «{name}»",
+            "https://ru.wikipedia.org/wiki/%D0%A4%D0%B0%D0%B9%D0%BB:Song.oga",
+            "Song.oga",
+            id="russian-wikipedia",
+        ),
+        case(
+            "Старая версия страницы Commons → определено имя «{name}»",
+            "https://commons.wikimedia.org/w/index.php?title=File:Song.wav&oldid=1",
+            "Song.wav",
+            id="old-page-version",
+        ),
+        case(
+            "Прямая ссылка на файл Commons → определено имя «{name}»",
             "https://upload.wikimedia.org/wikipedia/commons/b/b7/Gymnopedie_No._1..ogg",
             "Gymnopedie No. 1..ogg",
             id="direct-file-link",
         ),
-        pytest.param(
+        case(
+            "Ссылка на преобразованную копию → определено исходное имя «{name}»",
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Song.flac/Song.flac.mp3",
             "Song.flac",
             id="converted-copy-link",
@@ -80,11 +103,26 @@ def test_file_name_from_url(link, name):
 @pytest.mark.parametrize(
     "link",
     [
-        pytest.param("https://commons.wikimedia.org/wiki/File:Picture.jpg", id="picture"),
-        pytest.param("https://commons.wikimedia.org/wiki/Main_Page", id="main-page"),
-        # локальные файлы Википедии — не Commons
-        pytest.param("https://upload.wikimedia.org/wikipedia/en/b/b7/Local_fair_use.ogg", id="local-wikipedia-file"),
-        pytest.param("https://en.wikipedia.org/wiki/Erik_Satie", id="article-not-file"),
+        case(
+            "Картинка на Commons → исключена из аудиозаписей",
+            "https://commons.wikimedia.org/wiki/File:Picture.jpg",
+            id="picture",
+        ),
+        case(
+            "Главная страница Commons → исключена из аудиозаписей",
+            "https://commons.wikimedia.org/wiki/Main_Page",
+            id="main-page",
+        ),
+        case(
+            "Локальный файл Википедии → исключён из записей Commons",
+            "https://upload.wikimedia.org/wikipedia/en/b/b7/Local_fair_use.ogg",
+            id="local-wikipedia-file",
+        ),
+        case(
+            "Статья Википедии → исключена из аудиозаписей",
+            "https://en.wikipedia.org/wiki/Erik_Satie",
+            id="article-not-file",
+        ),
     ],
 )
 def test_not_commons_audio(link):
@@ -93,7 +131,7 @@ def test_not_commons_audio(link):
 
 
 async def test_resolve_commons_file():
-    """File info comes from the Commons API: link, title, author, licence."""
+    """Ответ Wikimedia Commons → прочитаны адрес файла, название, автор и лицензия"""
     http = StubHttp(GYMNOPEDIE)
     info = await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg"), http)
     assert http.requested[0].host == "commons.wikimedia.org"
@@ -107,14 +145,14 @@ async def test_resolve_commons_file():
 
 
 async def test_missing_file():
-    """Missing Commons file gives 'no audio file found'."""
+    """Файл отсутствует на Commons → бот сообщает, что аудио не найдено"""
     with pytest.raises(BotError) as err:
         await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Nope.ogg"), StubHttp(MISSING))
     assert err.value.code == "E-FMT"
 
 
 async def test_video_rejected():
-    """Video file is refused."""
+    """Ссылка Commons ведёт на видео → файл отклонён как неподходящий для аудио"""
     with pytest.raises(BotError) as err:
         await WikimediaCommonsAdapter().resolve(URL("https://commons.wikimedia.org/wiki/File:Clip.ogg"), StubHttp(VIDEO))
     assert err.value.code == "E-FMT"

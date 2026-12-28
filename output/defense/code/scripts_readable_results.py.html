@@ -1,0 +1,138 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>scripts/readable_results.py</h2><pre><code>&quot;&quot;&quot;Автономный отчёт по фактическим результатам pytest. Для просмотра достаточно браузера.&quot;&quot;&quot;
+
+from collections import Counter
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+LABELS = {
+    &quot;passed&quot;: &quot;Пройдено&quot;,
+    &quot;failed&quot;: &quot;Не пройдено&quot;,
+    &quot;error&quot;: &quot;Ошибка&quot;,
+    &quot;skipped&quot;: &quot;Пропущено&quot;,
+    &quot;xfailed&quot;: &quot;Ожидаемый сбой&quot;,
+    &quot;xpassed&quot;: &quot;Неожиданный успех&quot;,
+    &quot;pending&quot;: &quot;Не завершено&quot;,
+}
+
+
+def options(values):
+    return &quot;&quot;.join(f&quot;&lt;option&gt;{escape(v)}&lt;/option&gt;&quot; for v in sorted(set(values)))
+
+
+def render_case(row):
+    status = row[&quot;status&quot;]
+    detail = f&#x27;&lt;pre&gt;{escape(row[&quot;detail&quot;])}&lt;/pre&gt;&#x27; if row[&quot;detail&quot;] else &quot;&quot;
+    state = &quot;&quot; if status == &quot;passed&quot; else &quot; open&quot;
+    return f&quot;&quot;&quot;&lt;article class=&quot;{status}&quot;&gt;
+&lt;div class=&quot;label&quot;&gt;{LABELS[status]}&lt;/div&gt;
+&lt;div&gt;&lt;small&gt;&lt;span&gt;{escape(row[&quot;kind&quot;])}&lt;/span&gt; · &lt;span&gt;{escape(row[&quot;area&quot;])}&lt;/span&gt;&lt;/small&gt;
+&lt;h3&gt;{escape(row[&quot;scenario&quot;])}&lt;/h3&gt;&lt;/div&gt;
+&lt;div class=&quot;outcome&quot;&gt;{escape(row[&quot;expected&quot;])}&lt;/div&gt;
+&lt;details{state}&gt;&lt;summary&gt;Тест и подробности&lt;/summary&gt;
+&lt;code&gt;{escape(row[&quot;id&quot;])}&lt;/code&gt;{detail}&lt;/details&gt;&lt;/article&gt;&quot;&quot;&quot;
+
+
+def write_report(path: Path, rows: list[dict], *, complete: bool) -&gt; None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    counts = Counter(r[&quot;status&quot;] for r in rows)
+    clean = complete and counts[&quot;passed&quot;] == len(rows)
+    title = &quot;Все выбранные проверки пройдены&quot; if clean else &quot;Есть проверки, требующие внимания&quot;
+    when = datetime.now().astimezone().strftime(&quot;%d.%m.%Y · %H:%M:%S %z&quot;)
+    metrics = &quot;&quot;.join(
+        f&#x27;&lt;div&gt;&lt;b&gt;{counts[key]}&lt;/b&gt;{label}&lt;/div&gt;&#x27;
+        for key, label in LABELS.items()
+        if key in {&quot;passed&quot;, &quot;failed&quot;, &quot;error&quot;, &quot;skipped&quot;} or counts[key]
+    )
+    status_options = &quot;&quot;.join(
+        f&#x27;&lt;option value=&quot;{key}&quot;&gt;{label}&lt;/option&gt;&#x27; for key, label in LABELS.items() if counts[key]
+    )
+    page = f&quot;&quot;&quot;&lt;!doctype html&gt;
+&lt;html lang=&quot;ru&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;MusicBot · Результаты тестирования&lt;/title&gt;&lt;style&gt;{CSS}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;header&gt;&lt;div class=&quot;wrap&quot;&gt;
+&lt;small&gt;MUSICBOT &amp;nbsp; / &amp;nbsp; ЛОКАЛЬНОЕ ТЕСТИРОВАНИЕ &amp;nbsp; · &amp;nbsp; {when}&lt;/small&gt;
+&lt;h1&gt;{title}&lt;/h1&gt;
+&lt;div class=&quot;metrics&quot;&gt;&lt;div&gt;&lt;b&gt;{len(rows)}&lt;/b&gt;Всего&lt;/div&gt;{metrics}&lt;/div&gt;
+&lt;/div&gt;&lt;/header&gt;&lt;main class=&quot;wrap&quot;&gt;
+&lt;p&gt;«Пройдено» означает, что поведение совпало с ожиданием. Если файл слишком большой,
+правильный отказ тоже считается успехом. Для остальных строк откройте подробности и проверьте причину.&lt;/p&gt;
+&lt;div class=&quot;filters&quot;&gt;
+&lt;label&gt;Поиск&lt;input id=&quot;q&quot; type=&quot;search&quot; placeholder=&quot;Например, 2049 или E-RATE&quot;&gt;&lt;/label&gt;
+&lt;label&gt;Результат&lt;select id=&quot;status&quot;&gt;&lt;option value=&quot;&quot;&gt;Все результаты&lt;/option&gt;{status_options}&lt;/select&gt;&lt;/label&gt;
+&lt;label&gt;Тип&lt;select id=&quot;kind&quot;&gt;&lt;option value=&quot;&quot;&gt;Оба типа&lt;/option&gt;{options(r[&quot;kind&quot;] for r in rows)}&lt;/select&gt;&lt;/label&gt;
+&lt;label&gt;Раздел&lt;select id=&quot;area&quot;&gt;&lt;option value=&quot;&quot;&gt;Все разделы&lt;/option&gt;{options(r[&quot;area&quot;] for r in rows)}&lt;/select&gt;&lt;/label&gt;
+&lt;button id=&quot;clear&quot;&gt;Сбросить&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;counter&quot; role=&quot;status&quot; id=&quot;counter&quot;&gt;Показано {len(rows)} из {len(rows)}&lt;/div&gt;
+&lt;div class=&quot;heading&quot;&gt;&lt;span&gt;Результат&lt;/span&gt;&lt;span&gt;Что проверяли&lt;/span&gt;&lt;span&gt;Ожидаемое поведение&lt;/span&gt;&lt;/div&gt;
+{&#x27;&#x27;.join(render_case(r) for r in rows)}
+&lt;/main&gt;&lt;script&gt;{JS}&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;&quot;&quot;&quot;
+    path.write_text(page, encoding=&quot;utf-8&quot;)
+
+
+CSS = &quot;&quot;&quot;
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#162f4c;font:16px/1.5 &quot;Segoe UI&quot;,Arial,sans-serif}
+.wrap{width:min(1190px,94%);margin:auto}header{background:#102c51;color:white;padding:30px 0;border-top:5px solid #54ceba}
+h1{line-height:1.16;letter-spacing:-.025em;font-size:clamp(26px,3.4vw,40px);margin:14px 0 24px}
+header small{letter-spacing:.07em;color:#b6d7f7}.metrics{display:flex;flex-wrap:wrap;gap:12px 36px}
+.metrics div{border-left:2px solid #57ceba;padding-left:14px;font-size:14px}.metrics b{display:block;font-size:24px}
+main{padding-bottom:56px}p{max-width:90ch;margin:24px 0}.filters{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1.8fr auto;gap:12px}
+label,.counter{font-size:14px;color:#365272}input,select,button{font:inherit;height:42px;padding:0 10px;border:1px solid #bfcce0;border-radius:7px;color:#173451;background:white;width:100%;margin-top:4px}
+label{min-width:0}button{align-self:end;width:auto;background:#194f95;color:white;cursor:pointer;font-size:14px}
+.counter{margin:19px 0 8px}.heading,article{display:grid;grid-template-columns:144px 1fr 1.04fr;gap:5px 20px;align-items:start;padding:16px 20px}
+.heading{background:#1b3b61;color:white;border-radius:10px 10px 0 0;font-weight:600}
+article{background:white;border-bottom:1px solid #dae3ed;break-inside:avoid}article[hidden]{display:none}
+article small{color:#58718e}h3{font-size:16px;margin:4px 0 0}.label{background:#ffebe9;color:#952e24;padding:5px 9px;border-radius:7px;width:fit-content;font-size:14px;font-weight:600}
+.passed .label{background:#def5ed;color:#07644b}.skipped .label,.xfailed .label{background:#fff1d2;color:#835807}
+.outcome{padding-top:25px}article&gt;div,details,code{overflow-wrap:anywhere}details{grid-column:2/-1;color:#23528e;font-size:14px;min-width:0}
+summary{cursor:pointer}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Consolas,monospace}
+pre{background:#fff3f1;color:#80241d;padding:12px}code{display:block;margin-top:8px}
+@media(max-width:840px){.filters{grid-template-columns:1fr 1fr}.heading{display:none}article{display:block;margin-bottom:12px;border-radius:10px}
+.label{margin-bottom:6px}.outcome{padding:8px 0}.outcome:before{content:&quot;Ожидалось — &quot;;font-weight:600}}
+@media print{.filters{display:none}header,.heading{background:white;color:#153154}details:not([open]){display:none}}
+&quot;&quot;&quot;
+
+JS = &quot;&quot;&quot;
+const get = id =&gt; document.getElementById(id);
+const controls = [&#x27;q&#x27;,&#x27;status&#x27;,&#x27;kind&#x27;,&#x27;area&#x27;].map(get);
+const rows = Array.from(document.querySelectorAll(&#x27;article&#x27;), el =&gt; ({
+  el, text:el.textContent.toLocaleLowerCase(&#x27;ru&#x27;), status:el.className,
+  kind:el.querySelector(&#x27;small span&#x27;).textContent, area:el.querySelector(&#x27;small span:last-child&#x27;).textContent
+}));
+function update() {
+  const [query,status,kind,area] = controls.map(c=&gt;c.value.trim());
+  let count=0;
+  for (const row of rows) {
+    row.el.hidden = Boolean((status &amp;&amp; status!==row.status) || (kind &amp;&amp; kind!==row.kind) ||
+       (area &amp;&amp; area!==row.area) || !row.text.includes(query.toLocaleLowerCase(&#x27;ru&#x27;)));
+    if (!row.el.hidden) count++;
+  }
+  get(&#x27;counter&#x27;).textContent = &#x27;Показано &#x27;+count+&#x27; из &#x27;+rows.length;
+}
+for (const c of controls) c.addEventListener(&#x27;input&#x27;,update);
+get(&#x27;clear&#x27;).onclick=()=&gt;{for (const c of controls) c.value=&#x27;&#x27;; update();};
+update();
+&quot;&quot;&quot;
+</code></pre></article></main></body></html>

@@ -11,8 +11,9 @@ import sys
 import time
 from pathlib import Path
 
-from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.exceptions import TelegramNetworkError, TelegramServerError, TelegramUnauthorizedError
 
+from .alerts import Incidents
 from .app import run, setup_logging
 from .config import ConfigError, Settings, load_settings
 from .instance import SingleInstance
@@ -43,17 +44,19 @@ def run_with_restarts(settings: Settings) -> int:
     Возвращает код завершения: 0 — обычная остановка, 2 — Telegram отклонил токен (перезапуск не поможет).
     """
     failures = 0
+    incidents = Incidents()
     while True:
         started = time.monotonic()
         try:
-            asyncio.run(run(settings))
+            asyncio.run(run(settings, incidents))
             return 0
         except KeyboardInterrupt:
             return 0
         except TelegramUnauthorizedError:
             log.critical("Telegram отклонил BOT_TOKEN — проверьте токен в .env")
             return 2
-        except Exception:
+        except Exception as exc:
+            incidents.failure(crash=not isinstance(exc, (TelegramNetworkError, TelegramServerError)))
             log.exception("Бот аварийно остановлен")
         if time.monotonic() - started > STABLE_RUN_S:
             failures = 0

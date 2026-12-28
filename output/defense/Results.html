@@ -1,0 +1,2222 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicBot · Результаты тестирования</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#162f4c;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+.wrap{width:min(1190px,94%);margin:auto}header{background:#102c51;color:white;padding:30px 0;border-top:5px solid #54ceba}
+h1{line-height:1.16;letter-spacing:-.025em;font-size:clamp(26px,3.4vw,40px);margin:14px 0 24px}
+header small{letter-spacing:.07em;color:#b6d7f7}.metrics{display:flex;flex-wrap:wrap;gap:12px 36px}
+.metrics div{border-left:2px solid #57ceba;padding-left:14px;font-size:14px}.metrics b{display:block;font-size:24px}
+main{padding-bottom:56px}p{max-width:90ch;margin:24px 0}.filters{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1.8fr auto;gap:12px}
+label,.counter{font-size:14px;color:#365272}input,select,button{font:inherit;height:42px;padding:0 10px;border:1px solid #bfcce0;border-radius:7px;color:#173451;background:white;width:100%;margin-top:4px}
+label{min-width:0}button{align-self:end;width:auto;background:#194f95;color:white;cursor:pointer;font-size:14px}
+.counter{margin:19px 0 8px}.heading,article{display:grid;grid-template-columns:144px 1fr 1.04fr;gap:5px 20px;align-items:start;padding:16px 20px}
+.heading{background:#1b3b61;color:white;border-radius:10px 10px 0 0;font-weight:600}
+article{background:white;border-bottom:1px solid #dae3ed;break-inside:avoid}article[hidden]{display:none}
+article small{color:#58718e}h3{font-size:16px;margin:4px 0 0}.label{background:#ffebe9;color:#952e24;padding:5px 9px;border-radius:7px;width:fit-content;font-size:14px;font-weight:600}
+.passed .label{background:#def5ed;color:#07644b}.skipped .label,.xfailed .label{background:#fff1d2;color:#835807}
+.outcome{padding-top:25px}article>div,details,code{overflow-wrap:anywhere}details{grid-column:2/-1;color:#23528e;font-size:14px;min-width:0}
+summary{cursor:pointer}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Consolas,monospace}
+pre{background:#fff3f1;color:#80241d;padding:12px}code{display:block;margin-top:8px}
+@media(max-width:840px){.filters{grid-template-columns:1fr 1fr}.heading{display:none}article{display:block;margin-bottom:12px;border-radius:10px}
+.label{margin-bottom:6px}.outcome{padding:8px 0}.outcome:before{content:"Ожидалось — ";font-weight:600}}
+@media print{.filters{display:none}header,.heading{background:white;color:#153154}details:not([open]){display:none}}
+</style></head>
+<body><header><div class="wrap">
+<small>MUSICBOT &nbsp; / &nbsp; ЛОКАЛЬНОЕ ТЕСТИРОВАНИЕ &nbsp; · &nbsp; 28.12.2026 · 18:22:46 +0300</small>
+<h1>Все выбранные проверки пройдены</h1>
+<div class="metrics"><div><b>360</b>Всего</div><div><b>360</b>Пройдено</div><div><b>0</b>Не пройдено</div><div><b>0</b>Ошибка</div><div><b>0</b>Пропущено</div></div>
+</div></header><main class="wrap">
+<p>«Пройдено» означает, что поведение совпало с ожиданием. Если файл слишком большой,
+правильный отказ тоже считается успехом. Для остальных строк откройте подробности и проверьте причину.</p>
+<div class="filters">
+<label>Поиск<input id="q" type="search" placeholder="Например, 2049 или E-RATE"></label>
+<label>Результат<select id="status"><option value="">Все результаты</option><option value="passed">Пройдено</option></select></label>
+<label>Тип<select id="kind"><option value="">Оба типа</option><option>Интеграционный</option><option>Модульный</option></select></label>
+<label>Раздел<select id="area"><option value="">Все разделы</option><option>Internet Archive</option><option>Jamendo</option><option>Wikimedia Commons</option><option>База данных и лимиты запросов</option><option>Загрузка, обработка и отправка аудио</option><option>Запуск и перезапуск</option><option>Запуск, очистка и восстановление</option><option>Команды, история и права доступа</option><option>Меню и действия в чате</option><option>Настройки и переводы</option><option>Обработка медиафайлов и настройки</option><option>Очередь и блокировки</option><option>Ошибки источников, адресов и запуска</option><option>Приёмка и граничные значения</option><option>Проверка аудио и конвертация в MP3</option><option>Проверка ссылок и адресов</option><option>Сеть, повторы запросов и статусы</option><option>Скачивание, ограничения и перенаправления</option><option>Уведомления и кнопки меню</option><option>Хранение записей и сроки действия</option></select></label>
+<button id="clear">Сбросить</button></div>
+<div class="counter" role="status" id="counter">Показано 360 из 360</div>
+<div class="heading"><span>Результат</span><span>Что проверяли</span><span>Ожидаемое поведение</span></div>
+<article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Ссылка из 2047 символов, на один меньше лимита</h3></div>
+<div class="outcome">длина допустима</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_url_length[2047]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Ссылка из 2048 символов, ровно лимит</h3></div>
+<div class="outcome">длина допустима</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_url_length[2048]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Ссылка из 2049 символов, на один больше лимита</h3></div>
+<div class="outcome">отказ из-за длины (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_url_length[2049]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Telegram просит паузу 7 с, затем пропадает сеть</h3></div>
+<div class="outcome">ожидание 7, 1, 2 и 4 с, затем остановка повторов</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_telegram_backoff</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Обрыв связи на 299 с и аварийный перезапуск</h3></div>
+<div class="outcome">оповещение только о перезапуске, без повторов</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_short_disconnect_is_silent_and_crash_is_reported</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Меню пользователя, язык русский</h3></div>
+<div class="outcome">3 ряда по 2 кнопки, жалоба рядом с историей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_standard_menu_emoji[False-ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Меню пользователя, язык английский</h3></div>
+<div class="outcome">3 ряда по 2 кнопки, жалоба рядом с историей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_standard_menu_emoji[False-en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Меню владельца, язык русский</h3></div>
+<div class="outcome">3 ряда по 2 кнопки, статистика рядом с историей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_standard_menu_emoji[True-ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Меню владельца, язык английский</h3></div>
+<div class="outcome">3 ряда по 2 кнопки, статистика рядом с историей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_standard_menu_emoji[True-en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>База недоступна</h3></div>
+<div class="outcome">владелец получает одно уведомление без внутренних деталей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_storage_error_alert_works_even_if_database_cannot_be_read</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Ссылки Internet Archive</h3></div>
+<div class="outcome">страницы записей и файлов распознаны, страница поиска исключена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_parse_item_url</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Один трек с готовой MP3-копией</h3></div>
+<div class="outcome">выбрана копия, сохранены название, исполнитель и лицензия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_single_original_prefers_mp3_derivative</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Ссылка на конкретный файл</h3></div>
+<div class="outcome">выбран именно этот файл</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_link_to_specific_file_is_used_as_is</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>В записи несколько треков</h3></div>
+<div class="outcome">предложен список для выбора</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_album_offers_its_tracks</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Альбом с номерами треков</h3></div>
+<div class="outcome">список по порядку с длительностью и ссылками на MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_album_tracks_are_ordered_and_use_mp3_copies</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Для оригинала есть MP3-копия</h3></div>
+<div class="outcome">в списке видны формат и размер оригинала</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_album_shows_format_and_size_of_originals</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>У файлов нет номеров треков</h3></div>
+<div class="outcome">при сортировке «Part 2» идёт раньше «Part 10»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_album_without_track_numbers_is_sorted_naturally</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>У MP3-копии нет тегов</h3></div>
+<div class="outcome">сохранено название выбранного трека</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_chosen_album_track_keeps_its_name</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Ссылка на коллекцию</h3></div>
+<div class="outcome">отказ с пояснением, что целая подборка не поддерживается</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_collection_rejected</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Записи нет в архиве</h3></div>
+<div class="outcome">бот сообщает, что аудио не найдено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_missing_item</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Ссылка на картинку</h3></div>
+<div class="outcome">файл отклонён как неподходящий для аудио</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_non_audio_file_link</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>У Opus нет сведений о лицензии</h3></div>
+<div class="outcome">название и исполнитель взяты из имени файла</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_opus_file_without_license</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Сборник Opus</h3></div>
+<div class="outcome">в списке треков показаны исполнители из имён файлов</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_opus_soundtrack_offers_tracks_with_artists</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Название начинается с имени исполнителя</h3></div>
+<div class="outcome">дубликат имени убран</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_artist_prefix_removed_from_title</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Internet Archive</span></small>
+<h3>Несколько авторов и общественное достояние</h3></div>
+<div class="outcome">авторы и лицензия указаны корректно</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_archive_org.py::test_public_domain_and_list_creator</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Число параллельных задач задано в трёх местах</h3></div>
+<div class="outcome">выбрано 5 из переменных окружения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_env_overrides_toml_and_dotenv</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Токен записан в config.toml</h3></div>
+<div class="outcome">конфигурация отклонена, секрет нужно хранить в окружении или .env</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_secret_in_toml_rejected</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Нет BOT_TOKEN</h3></div>
+<div class="outcome">запуск без токена запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_token_required</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Настройки проекта</h3></div>
+<div class="outcome">файл читается, лимит MP3 равен 50 000 000 байт</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_project_config_is_valid</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Русский и английский переводы</h3></div>
+<div class="outcome">совпадают все ключи сообщений</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_catalogs_have_same_keys</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Ошибки бота</h3></div>
+<div class="outcome">для каждого кода есть сообщение на обоих языках</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_all_error_codes_translated</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Обе раскладки меню</h3></div>
+<div class="outcome">кнопки различимы, подсказка помещается в 64 символа</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_buttons_are_distinct_and_fit_limits</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Тексты с названиями кнопок</h3></div>
+<div class="outcome">подставлены подписи без служебных шаблонов</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_texts_have_no_unfilled_button_placeholders</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Справка, язык русский</h3></div>
+<div class="outcome">контакт владельца виден только при заполненной настройке</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_help_contact_only_when_set[ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Справка, язык английский</h3></div>
+<div class="outcome">контакт владельца виден только при заполненной настройке</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_help_contact_only_when_set[en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Настройки и переводы</span></small>
+<h3>Выбор языка при первом входе</h3></div>
+<div class="outcome">русский для русскоязычного пользователя, иначе английский</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_config_i18n.py::test_pick_language</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск и перезапуск</span></small>
+<h3>Второй запуск с тем же файлом блокировки</h3></div>
+<div class="outcome">отказ до завершения первого экземпляра</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_instance.py::test_second_instance_is_refused</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск и перезапуск</span></small>
+<h3>Два сбоя подряд</h3></div>
+<div class="outcome">перезапуск через 5 и 15 с, после штатной остановки повторов нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_instance.py::test_restart_after_crash_then_clean_exit</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск и перезапуск</span></small>
+<h3>Telegram отклоняет токен</h3></div>
+<div class="outcome">автоматические перезапуски прекращаются</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_instance.py::test_invalid_token_stops_restarts</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Ссылки Jamendo</h3></div>
+<div class="outcome">различаются отдельный трек, альбом и плейлист</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_parse_page_url</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Ответ Jamendo о треке</h3></div>
+<div class="outcome">получены ссылка, название, исполнитель, лицензия и обложка</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_resolve_track</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>В альбоме есть запрет на скачивание части треков</h3></div>
+<div class="outcome">показаны только разрешённые треки в правильном порядке</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_album_offers_its_tracks</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Альбом из одного трека</h3></div>
+<div class="outcome">сразу выбран единственный трек</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_single_track_album_is_downloaded_at_once</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Весь альбом закрыт для скачивания</h3></div>
+<div class="outcome">отказ по ограничению автора</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_album_without_downloads_is_refused</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Ссылка на плейлист</h3></div>
+<div class="outcome">бот отклоняет загрузку подборки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_playlist_is_refused</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Автор запретил скачивание трека</h3></div>
+<div class="outcome">загрузка отклонена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_download_not_allowed</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Jamendo вернул ошибку</h3></div>
+<div class="outcome">сообщение о сбое без раскрытия ключа доступа</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_api_error</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Три пустых ответа Jamendo</h3></div>
+<div class="outcome">поиск завершён, аудио не найдено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_track_not_found_after_retries</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Jamendo</span></small>
+<h3>Первый ответ пуст</h3></div>
+<div class="outcome">после повтора трек найден</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_spurious_empty_answer_is_retried</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Название с запрещёнными знаками или без тегов</h3></div>
+<div class="outcome">безопасное имя MP3 длиной до 100 символов</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_safe_filename</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Два медиапроцесса и прерывание первого</h3></div>
+<div class="outcome">инструменты работают по одному, второй получает освободившееся место</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_media_concurrency_and_interruption</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Меню и действия в чате</span></small>
+<h3>Длинное название трека</h3></div>
+<div class="outcome">сокращено только название, длительность, формат и размер видны</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_track_button_shows_duration_format_and_size</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Меню и действия в чате</span></small>
+<h3>Три альбома при лимите памяти в два списка</h3></div>
+<div class="outcome">самый старый список удалён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_only_recent_album_lists_are_kept</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Имитация занятого файла в POSIX</h3></div>
+<div class="outcome">отказ без ожидания, повторное освобождение безопасно</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_posix_lock_is_nonblocking_and_release_idempotent</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Отсутствует основной перевод</h3></div>
+<div class="outcome">запуск остановлен с указанием файла</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_missing_translation_stops_startup</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Jamendo вернул список вместо объекта</h3></div>
+<div class="outcome">ошибка ответа источника (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_invalid_response_is_not_a_missing_track[reply0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Jamendo вернул неверные заголовки</h3></div>
+<div class="outcome">ошибка ответа источника (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_invalid_response_is_not_a_missing_track[reply1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Jamendo вернул текст вместо списка треков</h3></div>
+<div class="outcome">ошибка ответа источника (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_invalid_response_is_not_a_missing_track[reply2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Чужая ссылка у обработчика Jamendo</h3></div>
+<div class="outcome">отказ без обращения к API</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_unrelated_page_never_calls_source_api[adapter0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Чужая ссылка у обработчика Commons</h3></div>
+<div class="outcome">отказ без обращения к API</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_unrelated_page_never_calls_source_api[adapter1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Справочная страница Commons и разметка в метаданных</h3></div>
+<div class="outcome">страница исключена, текст очищен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_commons_rejects_unrelated_pages_and_normalizes_metadata</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Нет имени сайта в ссылке</h3></div>
+<div class="outcome">отказ из-за некорректного адреса (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_malformed_authority[https:///empty.mp3]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Слово вместо номера порта</h3></div>
+<div class="outcome">ссылка отклонена (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_malformed_authority[https://files.example:bogus/f.wav]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>В адресе не закрыта квадратная скобка</h3></div>
+<div class="outcome">ссылка отклонена (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_malformed_authority[http://[broken/]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Ошибки источников, адресов и запуска</span></small>
+<h3>Некорректный домен, специальный IPv6 и публичный IPv4</h3></div>
+<div class="outcome">разрешён только публичный адрес</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_boundaries.py::test_literal_address_validation_is_offline</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>До принятия условий</h3></div>
+<div class="outcome">показаны ссылки на документы, после согласия доступна «История»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_welcome_and_terms_gate</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Текст без ссылки, язык русский</h3></div>
+<div class="outcome">в подсказке есть пример адреса аудиофайла</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_missing_url_has_example[ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Текст без ссылки, язык английский</h3></div>
+<div class="outcome">в подсказке есть пример адреса аудиофайла</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_missing_url_has_example[en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Кнопки справки, источников и языка</h3></div>
+<div class="outcome">действия распознаны, неизвестный язык проигнорирован</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_button_bindings_and_locale</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Адреса документов пусты, язык русский</h3></div>
+<div class="outcome">показан текст условий без пустых ссылок</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_terms_without_published_pages[ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Адреса документов пусты, язык английский</h3></div>
+<div class="outcome">показан текст условий без пустых ссылок</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_terms_without_published_pages[en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Исходное сообщение удалено</h3></div>
+<div class="outcome">согласие и язык сохранены без попытки изменить сообщение</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_callback_message_was_removed</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Не удалось записать задание в базу</h3></div>
+<div class="outcome">место освобождено, работа не запущена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_failed_insert_releases_unpersisted_job</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Локальный адрес, затем корректная ссылка</h3></div>
+<div class="outcome">отказ без штрафа, вторая ссылка принята без ожидания</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_immediate_download_and_invalid_input_do_not_penalize_user</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Страница истории исчезла при листании</h3></div>
+<div class="outcome">предупреждение об устаревшем списке</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_history_page_expired_between_clicks</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Длинное имя в истории</h3></div>
+<div class="outcome">подпись сокращена, параметры ссылки скрыты, номер записи сохранён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_history_hides_query_and_preserves_identity_on_truncation</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Две ссылки в сообщении</h3></div>
+<div class="outcome">принята первая, указано место 2 в очереди без кнопок под статусом</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reservation_rolls_back_or_activates[none]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Пользователь уже занят</h3></div>
+<div class="outcome">новый запрос отклонён, нарушение учтено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reservation_rolls_back_or_activates[busy]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Не удалось подтвердить приём</h3></div>
+<div class="outcome">место освобождено, в базе отмечен сбой</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reservation_rolls_back_or_activates[ack]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Неизвестная команда во время загрузки</h3></div>
+<div class="outcome">бот подсказывает, где меню, и не меняет задание</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_unknown_command_does_not_affect_active_job</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Повтор из истории</h3></div>
+<div class="outcome">проверяются владелец, срок хранения и занятость пользователя</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_history_page_and_repeat_revalidate_owner</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Кнопка с недопустимым номером «bad»</h3></div>
+<div class="outcome">показано предупреждение, задание не запущено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reject_invalid_buttons[bad]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Кнопка с недопустимым номером «-1»</h3></div>
+<div class="outcome">показано предупреждение, задание не запущено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reject_invalid_buttons[-1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Кнопка с недопустимым номером «18446744073709551616»</h3></div>
+<div class="outcome">показано предупреждение, задание не запущено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_reject_invalid_buttons[18446744073709551616]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Девятый трек альбома</h3></div>
+<div class="outcome">запущена загрузка по ссылке выбранного трека</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_album_selection_keeps_own_link</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Сообщение из группы</h3></div>
+<div class="outcome">команда проигнорирована, профиль не создан</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[group]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Сообщение другого бота</h3></div>
+<div class="outcome">команда проигнорирована, профиль не создан</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[bot]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Сообщение заблокированного пользователя</h3></div>
+<div class="outcome">получен отказ, команда не выполнена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[banned]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Кнопку нажал заблокированный пользователь</h3></div>
+<div class="outcome">получено уведомление, действие запрещено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[banned_cb]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Заблокированный пользователь запросил справку</h3></div>
+<div class="outcome">справка доступна</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[help]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Личное сообщение обычного пользователя</h3></div>
+<div class="outcome">обработчик получает профиль и язык</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[ok]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Служебное событие без сообщения</h3></div>
+<div class="outcome">передано дальше без обновления профиля</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_middleware_access[other]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Команда /ban без аргументов</h3></div>
+<div class="outcome">показана подсказка, база не изменена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_invalid_input[ban]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Команда /unban без аргументов</h3></div>
+<div class="outcome">показана подсказка, база не изменена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_invalid_input[unban]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Команда /ban_domain без аргументов</h3></div>
+<div class="outcome">показана подсказка, база не изменена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_invalid_input[ban_domain]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Команда /unban_domain без аргументов</h3></div>
+<div class="outcome">показана подсказка, база не изменена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_invalid_input[unban_domain]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>/ban 13 2</h3></div>
+<div class="outcome">пользователь 13 заблокирован на 2 часа, его задание прервано</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_target_and_duration[ban-13 2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>/ban 13</h3></div>
+<div class="outcome">бессрочная блокировка пользователя 13 и прерывание его задания</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_target_and_duration[ban-13]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>/unban 13</h3></div>
+<div class="outcome">вызвано снятие блокировки пользователя 13</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_target_and_duration[unban-13]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>/ban_domain FILES.EXAMPLE</h3></div>
+<div class="outcome">домен приведён к нижнему регистру, его задания прерваны</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_target_and_duration[ban_domain-FILES.EXAMPLE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>/unban_domain files.example</h3></div>
+<div class="outcome">вызвано снятие запрета домена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_target_and_duration[unban_domain-files.example]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>2 отправки, 1 ошибка и 5 отказов</h3></div>
+<div class="outcome">доля успеха 66,7%, отказы учтены отдельно</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_admin_report_excludes_rejections_from_success</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Обращение без текста</h3></div>
+<div class="outcome">инструкция, контакт и предупреждение о передаче ID</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[empty-how]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Владелец не задан</h3></div>
+<div class="outcome">обращение не отправлено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[disabled-unavailable]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Обращение из 1501 символа</h3></div>
+<div class="outcome">просьба сократить текст, сообщение не передано</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[long-long]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Повторное обращение менее чем через минуту</h3></div>
+<div class="outcome">владелец не получает дубль</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[busy-wait]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Ошибка Telegram</h3></div>
+<div class="outcome">пользователь видит причину недоставки и может повторить</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[error-failed]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Ровно 1500 символов в обращении</h3></div>
+<div class="outcome">владелец получает весь текст</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_owner[limit-sent]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Ссылка из документов</h3></div>
+<div class="outcome">показана инструкция, владельцу ничего не отправлено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_contact_deep_link</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Подача жалобы</h3></div>
+<div class="outcome">текст передаётся только при явном ответе на запрос этого бота</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_complaint_requires_an_explicit_reply</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Команды, история и права доступа</span></small>
+<h3>Нет текста</h3></div>
+<div class="outcome">повторный запрос жалобы, нет владельца → понятное сообщение без пересылки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_handlers.py::test_complaint_missing_text_or_owner</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Штатное завершение</h3></div>
+<div class="outcome">блокировка снята, код выхода 0</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_exit_releases_lock[normal-0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Неверные настройки</h3></div>
+<div class="outcome">запуск остановлен с пояснением и кодом 2</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_exit_releases_lock[invalid-2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Другой экземпляр уже работает</h3></div>
+<div class="outcome">запуск остановлен с пояснением и кодом 3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_exit_releases_lock[busy-3]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Аварийное завершение</h3></div>
+<div class="outcome">блокировка снята, код выхода 1</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_exit_releases_lock[crash-1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Журналы запуска и работы</h3></div>
+<div class="outcome">сообщения не дублируются, секреты скрыты</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_startup_and_runtime_logs</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец не задан</h3></div>
+<div class="outcome">подключены только пользовательские команды</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_build_dispatch_routes[0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец задан</h3></div>
+<div class="outcome">подключены команды пользователя и администратора</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_build_dispatch_routes[42]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец задан, FFmpeg недоступен</h3></div>
+<div class="outcome">сбой зарегистрирован, ресурсы освобождены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_startup_shutdown_contract[42-False]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец задан, FFmpeg доступен</h3></div>
+<div class="outcome">запуск без предупреждения, ресурсы освобождены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_startup_shutdown_contract[42-True]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец не задан, FFmpeg недоступен</h3></div>
+<div class="outcome">нет отправки оповещения, штатная остановка</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_startup_shutdown_contract[0-False]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Владелец не задан, FFmpeg доступен</h3></div>
+<div class="outcome">запуск и остановка без подключения уведомлений</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_startup_shutdown_contract[0-True]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Сбой очистки, уведомления включены</h3></div>
+<div class="outcome">владелец предупреждён, следующий цикл выполняется</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_maintenance_survives_error[True]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Сбой очистки, уведомления отключены</h3></div>
+<div class="outcome">следующий цикл выполняется без оповещения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_maintenance_survives_error[False]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Одному пользователю не удалось отправить уведомление</h3></div>
+<div class="outcome">следующий получает сообщение о перезапуске</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_clear_and_notify_next_user_after_error</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Связь вернулась через 299 с, порог 300 с</h3></div>
+<div class="outcome">оповещения нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_recovery_alert_boundary[299]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Связь вернулась ровно через 300 с</h3></div>
+<div class="outcome">подготовлено одно оповещение</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_recovery_alert_boundary[300]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Запуск, очистка и восстановление</span></small>
+<h3>Связь вернулась через 301 с, порог превышен</h3></div>
+<div class="outcome">подготовлено одно оповещение</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_lifecycle.py::test_recovery_alert_boundary[301]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Утилита завершилась штатно</h3></div>
+<div class="outcome">результат получен без принудительной остановки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_reap_media_process[None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Время работы утилиты истекло</h3></div>
+<div class="outcome">процесс остановлен, завершение подтверждено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_reap_media_process[exception1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Операция прервана</h3></div>
+<div class="outcome">процесс остановлен, исключение передано вызывающему коду</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_reap_media_process[exception2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Анализатор завершился с кодом 1</h3></div>
+<div class="outcome">файл отклонён (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_bad_probe[output0-E-FMT]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Анализатор вернул повреждённые данные</h3></div>
+<div class="outcome">файл отклонён (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_bad_probe[output1-E-FMT]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>В ответе анализатора нет аудиопотока</h3></div>
+<div class="outcome">неподходящий формат (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_bad_probe[output2-E-FMT]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Анализатор не удалось запустить</h3></div>
+<div class="outcome">ошибка обработки (E-CV-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_bad_probe[output3-E-CV-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Истекло время анализа</h3></div>
+<div class="outcome">файл отклонён (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_bad_probe[output4-E-FMT]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Неизвестная длительность и ошибка обложки</h3></div>
+<div class="outcome">время взято из аудио, теги записаны без перекодирования</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_probe_duration_fallback_and_retag</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>FFmpeg не запускается</h3></div>
+<div class="outcome">одна попытка при 192 кбит/с и сообщение об ошибке</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_conversion_failure_preserves_bitrate[error0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Время конвертации истекло</h3></div>
+<div class="outcome">ошибка без повторов с пониженным битрейтом</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_conversion_failure_preserves_bitrate[error1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>FFmpeg завершился с кодом 3</h3></div>
+<div class="outcome">ошибка без снижения битрейта 192 кбит/с</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_conversion_failure_preserves_bitrate[error2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Обложка на байт меньше лимита</h3></div>
+<div class="outcome">сохранена с первой попытки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_thumbnail_exact_size[-1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Обложка ровно на пределе размера</h3></div>
+<div class="outcome">сохранена с первой попытки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_thumbnail_exact_size[0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Обложка превышает лимит на байт</h3></div>
+<div class="outcome">удалена после четырёх попыток уменьшения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_thumbnail_exact_size[1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Поиск источников</h3></div>
+<div class="outcome">только включённый обработчик принимает подходящую ссылку</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_registry_discovery_without_external_sources</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Прямая ссылка на FLAC</h3></div>
+<div class="outcome">определены исполнитель и название, неизвестный источник отклонён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_direct_names_and_classification</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Незавершённая строка «malformed =»</h3></div>
+<div class="outcome">настройки отклонены из-за ошибки синтаксиса</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[malformed =]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Ноль исполнителей (workers = 0)</h3></div>
+<div class="outcome">настройки отклонены, требуется хотя бы один</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[workers = 0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Отрицательная длина очереди (queue_max = -1)</h3></div>
+<div class="outcome">настройки отклонены, минимум 1</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[queue_max = -1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Неизвестный параметр extra=1</h3></div>
+<div class="outcome">настройки отклонены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[extra=1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Число вместо списка доменов (streaming_blocklist = 1)</h3></div>
+<div class="outcome">настройки отклонены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[streaming_blocklist = 1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Текст вместо числа исполнителей (workers = &quot;many&quot;)</h3></div>
+<div class="outcome">настройки отклонены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_invalid_config[workers = &quot;many&quot;]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Обработка медиафайлов и настройки</span></small>
+<h3>Настройки из окружения и файла</h3></div>
+<div class="outcome">приоритет и типы значений сохранены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_media.py::test_types_and_precedence</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>20 заданий в очереди</h3></div>
+<div class="outcome">лишнее задание отклонено, блокировки освобождают места в очереди</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_queue_limit_and_admin_blocks</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Обычная загрузка</h3></div>
+<div class="outcome">MP3 отправлен с названием, исполнителем и подписью</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[ok-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Трек длиннее 34 мин на 0,01 с</h3></div>
+<div class="outcome">конвертация не запущена (E-DUR-LONG)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[long-E-DUR-LONG]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Домен заблокирован</h3></div>
+<div class="outcome">скачивание не началось (E-URL-BLOCKED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[blocked-E-URL-BLOCKED]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Заявленный размер исходника на 1 байт больше лимита</h3></div>
+<div class="outcome">отказ до скачивания (E-SIZE-SOURCE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[declared-E-SIZE-SOURCE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Исходный MP3 весит 50 000 001 байт</h3></div>
+<div class="outcome">отправка запрещена (E-SIZE-FILE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[large_mp3-E-SIZE-FILE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>После конвертации MP3 весит 50 000 001 байт</h3></div>
+<div class="outcome">отправка запрещена (E-SIZE-FILE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[output-E-SIZE-FILE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Telegram отклонил файл</h3></div>
+<div class="outcome">зафиксирован сбой отправки (E-SEND-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[send-E-SEND-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Неожиданный сбой анализа аудио</h3></div>
+<div class="outcome">задание завершено с ошибкой, владелец предупреждён (E-INTERNAL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[unexpected-E-INTERNAL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Не удалось записать теги MP3</h3></div>
+<div class="outcome">аудио всё равно отправлено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[retag-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Не удалось подготовить обложку</h3></div>
+<div class="outcome">MP3 отправлен без обложки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_pipeline_outcomes[cover-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Ошибка базы при показе альбома</h3></div>
+<div class="outcome">список доступен, аудио не отправлено, сбой передан владельцу</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_album_and_db_failure</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Владелец заблокировал пользователя</h3></div>
+<div class="outcome">зафиксирована причина E-BANNED, временная папка удалена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_worker_interruption_and_cleanup[False]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Остановка бота во время загрузки</h3></div>
+<div class="outcome">папка удалена, запись сохранена для уведомления</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_worker_interruption_and_cleanup[True]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Очередь и блокировки</span></small>
+<h3>Удаление временных файлов</h3></div>
+<div class="outcome">старые каталоги очищены, активные задания сохранены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_queue.py::test_cleanup_protects_active_and_recent_jobs</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>В старой базе нет названия трека</h3></div>
+<div class="outcome">поле добавлено и блокировки доменов загружены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_open_migrates_missing_column_then_loads_domains</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Окончание блокировки</h3></div>
+<div class="outcome">за мгновение до срока запрет действует, в момент истечения доступ открыт</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_user_state_and_ban_expiry</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Ошибка записи разблокировки</h3></div>
+<div class="outcome">домен остаётся заблокированным до успешного сохранения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_domain_cache_changes_only_after_commit</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Запрос истории</h3></div>
+<div class="outcome">учтены пользователь, время, номер записи и страница</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_history_jobs_and_filters</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Обслуживание хранилища</h3></div>
+<div class="outcome">прерывания отмечены, очистка учитывает срок, пустые дни заполнены нулями</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_interrupted_jobs_purge_and_aggregate</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Событие ровно на нижней границе интервала</h3></div>
+<div class="outcome">запрос к базе исключает его из подсчёта</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_open_left_boundary_in_sql</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Первый запрос в 0 с, повтор в 58 с</h3></div>
+<div class="outcome">ждать 2 с, квота не расходуется</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_rate_rounds_up_even_at_zero_epoch[58-0-2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Первый запрос в 0 с, повтор в 58,8 с</h3></div>
+<div class="outcome">остаток 1,2 с округлён вверх до 2 с</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_rate_rounds_up_even_at_zero_epoch[58.8-0-2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Первый запрос в 1 с, повтор в 60,8 с</h3></div>
+<div class="outcome">остаток 0,2 с округлён вверх до 1 с</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_rate_rounds_up_even_at_zero_epoch[60.8-1-1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Проверка минутной и суточной квот</h3></div>
+<div class="outcome">запрос учтён один раз, блокировка начинается с 10-го нарушения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_two_windows_and_violation_boundary</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Хранение записей и сроки действия</span></small>
+<h3>Обращение владельцу</h3></div>
+<div class="outcome">отдельное ограничение без расхода квоты загрузок</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_storage.py::test_contact_is_separate_from_download_limits</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Сервер имён не вернул адресов</h3></div>
+<div class="outcome">соединение запрещено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_dns_rejects_entire_mixed_answer[ips0]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Сервер имён вернул локальный адрес</h3></div>
+<div class="outcome">соединение запрещено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_dns_rejects_entire_mixed_answer[ips1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Вместе с публичным адресом получен частный</h3></div>
+<div class="outcome">отклонён весь ответ</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_dns_rejects_entire_mixed_answer[ips2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Сервер имён вернул только публичный адрес</h3></div>
+<div class="outcome">разрешено соединение</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_dns_rejects_entire_mixed_answer[ips3]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>4 байта без указанного размера при лимите 5</h3></div>
+<div class="outcome">файл сохранён целиком</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_compares_header_and_stream[5-None-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Заявлено и получено ровно 4 байта при лимите 4</h3></div>
+<div class="outcome">файл сохранён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_compares_header_and_stream[4-4-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Заявлено 4 байта при лимите 3</h3></div>
+<div class="outcome">отказ по размеру источника (E-SIZE-SOURCE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_compares_header_and_stream[3-4-E-SIZE-SOURCE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Размер неизвестен, получено 4 байта при лимите 3</h3></div>
+<div class="outcome">чтение прервано (E-SIZE-SOURCE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_compares_header_and_stream[3-None-E-SIZE-SOURCE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Ответы 429 и 503</h3></div>
+<div class="outcome">после одной повторной попытки загрузка прекращена (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies0-E-DL-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Файл не найден, код 404</h3></div>
+<div class="outcome">запрос не повторяется (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies1-E-DL-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Ответ источника содержит некорректный JSON</h3></div>
+<div class="outcome">данные отклонены (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies2-E-DL-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Ответ JSON больше 4 байт</h3></div>
+<div class="outcome">данные отклонены (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies3-E-DL-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Повторяется одно перенаправление</h3></div>
+<div class="outcome">запросы остановлены (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies4-E-DL-FAIL]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Источник заблокирован</h3></div>
+<div class="outcome">отказ без повторов (E-URL-BLOCKED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies5-E-URL-BLOCKED]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Обнаружен внутренний адрес</h3></div>
+<div class="outcome">запрос отклонён без повтора (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies6-E-URL-INVALID]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Первая попытка превысила время ожидания</h3></div>
+<div class="outcome">повтор успешно вернул данные</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_retry_policy_and_json[replies7-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Источник вернул «application/zip» вместо аудио</h3></div>
+<div class="outcome">отказ до записи на диск (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_rejects_non_audio_before_writing[application/zip]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Источник вернул «text/html; charset=utf-8» вместо аудио</h3></div>
+<div class="outcome">отказ до записи на диск (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_download_rejects_non_audio_before_writing[text/html; charset=utf-8]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Telegram каждый раз просит подождать 6 с</h3></div>
+<div class="outcome">после 5 пауз и 6 попыток повторы прекращены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_telegram_retry_budget</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Несколько быстрых статусов</h3></div>
+<div class="outcome">отправлено одно итоговое изменение без кнопок</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_single_status_edit_coalesces_updates[None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Telegram отклонил обновление статуса</h3></div>
+<div class="outcome">повторной правки и сбоя задания нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_single_status_edit_coalesces_updates[exc1]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Сеть, повторы запросов и статусы</span></small>
+<h3>Системная ошибка при обновлении статуса</h3></div>
+<div class="outcome">повторной правки и сбоя задания нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_unit_transport.py::test_single_status_edit_coalesces_updates[exc2]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Несколько ссылок в тексте</h3></div>
+<div class="outcome">сохранён порядок, знаки препинания в конце удалены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_extract_urls_strips_punctuation_and_keeps_order</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Текст без ссылок HTTP или HTTPS</h3></div>
+<div class="outcome">список ссылок пуст</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_extract_urls_none</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Публичный адрес IPv4 8.8.8.8</h3></div>
+<div class="outcome">доступ разрешён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[public-ipv4 -&gt; allowed]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Публичный адрес IPv6 2606:4700:4700::1111</h3></div>
+<div class="outcome">доступ разрешён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[public-ipv6 -&gt; allowed]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес этого компьютера 127.0.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[this-computer -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Частная сеть 10, адрес 10.1.2.3</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[private-network-10 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Частная сеть 172, адрес 172.16.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[private-network-172 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Локальная сеть, адрес 192.168.1.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[home-router -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Служебный адрес облака 169.254.169.254</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[cloud-metadata -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Внутренняя сеть провайдера 100.64.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[provider-network -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Неопределённый адрес 0.0.0.0</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[zero-address -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес групповой рассылки 224.0.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[multicast -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Зарезервированный адрес 240.0.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[reserved -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Локальный IPv6 ::1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[this-computer-ipv6 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Канальный адрес IPv6 fe80::1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[link-local-ipv6 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Частный IPv6 fc00::1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[private-ipv6 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Локальный IPv4 внутри IPv6 ::ffff:127.0.0.1</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[ipv4-inside-ipv6 -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес 6to4 2002:7f00:1:: ведёт на этот компьютер</h3></div>
+<div class="outcome">доступ запрещён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[6to4-to-this-computer -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Вместо IP-адреса введено «not-an-ip»</h3></div>
+<div class="outcome">значение отклонено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_is_public_ip[not-an-address -&gt; blocked]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес начинается с ftp</h3></div>
+<div class="outcome">схема отклонена (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[ftp-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Введена команда JavaScript вместо ссылки</h3></div>
+<div class="outcome">отказ (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[javascript-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес localhost</h3></div>
+<div class="outcome">обращение к этому компьютеру запрещено (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[localhost]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Поддомен localhost</h3></div>
+<div class="outcome">обращение к этому компьютеру запрещено (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[localhost-subdomain]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес 127.0.0.1</h3></div>
+<div class="outcome">обращение к этому компьютеру запрещено (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[this-computer-ip]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Служебный адрес облачной сети</h3></div>
+<div class="outcome">обращение запрещено (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[cloud-metadata-ip]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес ::1</h3></div>
+<div class="outcome">локальный IPv6 заблокирован (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[this-computer-ipv6]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Адрес 10.0.0.1</h3></div>
+<div class="outcome">обращение в частную сеть запрещено (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[private-network-ip]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Порт 8080 вместо разрешённых 80 или 443</h3></div>
+<div class="outcome">ссылка отклонена (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[unusual-port]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>В ссылке переданы логин и пароль</h3></div>
+<div class="outcome">ссылка отклонена (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[password-in-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Ссылка длиннее 2 048 символов</h3></div>
+<div class="outcome">отказ по длине (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_rejects[too-long-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Обычные ссылки на портах 80 и 443</h3></div>
+<div class="outcome">синтаксис принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_check_url_syntax_accepts_standard_ports</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Домен в списке блокировок</h3></div>
+<div class="outcome">запрет распространяется на его поддомены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_host_matches_subdomains</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Ссылка Spotify</h3></div>
+<div class="outcome">отказ для защищённого сервиса (E-SRC-PROTECTED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_streaming_services_are_protected[spotify]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Обычная ссылка YouTube</h3></div>
+<div class="outcome">отказ для защищённого сервиса (E-SRC-PROTECTED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_streaming_services_are_protected[youtube]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Ссылка Яндекс Музыки</h3></div>
+<div class="outcome">отказ для защищённого сервиса (E-SRC-PROTECTED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_streaming_services_are_protected[yandex-music]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Короткая ссылка YouTube</h3></div>
+<div class="outcome">отказ для защищённого сервиса (E-SRC-PROTECTED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_streaming_services_are_protected[youtube-short-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Прямая аудиоссылка на заблокированном домене</h3></div>
+<div class="outcome">срабатывает запрет домена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_banned_domain_wins</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Исполнитель указан в начале названия</h3></div>
+<div class="outcome">повтор имени удалён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_strip_artist_prefix</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Ввод для /ban_domain</h3></div>
+<div class="outcome">из ссылки выделено имя домена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_normalize_domain</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Страница файла Commons</h3></div>
+<div class="outcome">определено имя «Gymnopedie No. 1..ogg»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[commons-file-page]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Мобильная версия Commons</h3></div>
+<div class="outcome">определено имя «A b.flac»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[mobile-site]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Страница файла в русской Википедии</h3></div>
+<div class="outcome">определено имя «Song.oga»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[russian-wikipedia]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Старая версия страницы Commons</h3></div>
+<div class="outcome">определено имя «Song.wav»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[old-page-version]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Прямая ссылка на файл Commons</h3></div>
+<div class="outcome">определено имя «Gymnopedie No. 1..ogg»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[direct-file-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Ссылка на преобразованную копию</h3></div>
+<div class="outcome">определено исходное имя «Song.flac»</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_file_name_from_url[converted-copy-link]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Картинка на Commons</h3></div>
+<div class="outcome">исключена из аудиозаписей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_not_commons_audio[picture]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Главная страница Commons</h3></div>
+<div class="outcome">исключена из аудиозаписей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_not_commons_audio[main-page]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Локальный файл Википедии</h3></div>
+<div class="outcome">исключён из записей Commons</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_not_commons_audio[local-wikipedia-file]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Статья Википедии</h3></div>
+<div class="outcome">исключена из аудиозаписей</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_not_commons_audio[article-not-file]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Ответ Wikimedia Commons</h3></div>
+<div class="outcome">прочитаны адрес файла, название, автор и лицензия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_resolve_commons_file</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Файл отсутствует на Commons</h3></div>
+<div class="outcome">бот сообщает, что аудио не найдено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_missing_file</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Модульный</span> · <span>Wikimedia Commons</span></small>
+<h3>Ссылка Commons ведёт на видео</h3></div>
+<div class="outcome">файл отклонён как неподходящий для аудио</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_wikimedia.py::test_video_rejected</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 5 за минуту, до конца паузы 1 с</h3></div>
+<div class="outcome">отказ с ожиданием 1 с (E-RATE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[-1-60-5]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 50 за сутки, до конца паузы 1 с</h3></div>
+<div class="outcome">отказ с ожиданием 1 с (E-RATE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[-1-86400-50]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 5 за минуту, повтор ровно в конце паузы</h3></div>
+<div class="outcome">запрос принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[0-60-5]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 50 за сутки, повтор ровно в конце паузы</h3></div>
+<div class="outcome">запрос принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[0-86400-50]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 5 за минуту, повтор через 1 с после паузы</h3></div>
+<div class="outcome">запрос принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[1-60-5]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Квота 50 за сутки, повтор через 1 с после паузы</h3></div>
+<div class="outcome">запрос принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_promised_wait[1-86400-50]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>До истечения 30 суток осталась 1 с</h3></div>
+<div class="outcome">запись видна и доступна для повтора</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_history_ttl[minus-second]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Записи ровно 30 суток</h3></div>
+<div class="outcome">запись ещё видна и доступна для повтора</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_history_ttl[exact]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Записи 30 суток и 1 с</h3></div>
+<div class="outcome">запись скрыта, повтор недоступен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_history_ttl[plus-second]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>FLAC длится 33 мин 59 с, лимит 34 мин</h3></div>
+<div class="outcome">конвертация разрешена, MP3 отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[2039-1024-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>FLAC длится ровно 34 мин</h3></div>
+<div class="outcome">конвертация разрешена, MP3 отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[2040-1024-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>FLAC длится 34 мин 1 с</h3></div>
+<div class="outcome">отказ до конвертации (E-DUR-LONG), файл не отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[2041-1024-E-DUR-LONG]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>MP3 размером 49 999 999 байт, на байт меньше лимита</h3></div>
+<div class="outcome">файл отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[60-49999999-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>MP3 размером ровно 50 000 000 байт</h3></div>
+<div class="outcome">файл отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[60-50000000-None]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>MP3 размером 50 000 001 байт</h3></div>
+<div class="outcome">отказ по размеру (E-SIZE-FILE), файл не отправлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_pipeline_limits[60-50000001-E-SIZE-FILE]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Блокировка пользователя в очереди</h3></div>
+<div class="outcome">задание прервано, снятие запрета возвращает доступ</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_admin_commands_and_queue[user]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Блокировка домена в очереди</h3></div>
+<div class="outcome">задание прервано, снятие запрета возвращает доступ</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_admin_commands_and_queue[domain]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Вторая ссылка во время загрузки, язык русский</h3></div>
+<div class="outcome">бот просит подождать, отправляет и сохраняет только первый трек</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_second_link_during_download[ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Вторая ссылка во время загрузки, язык английский</h3></div>
+<div class="outcome">бот просит подождать, отправляет и сохраняет только первый трек</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_second_link_during_download[en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Два перезапуска после прерывания</h3></div>
+<div class="outcome">только автор прерванного задания получает одно уведомление</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_restart_notice_once</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Приёмка и граничные значения</span></small>
+<h3>Ссылка на FLAC и повтор из истории</h3></div>
+<div class="outcome">два одинаковых MP3 с верными тегами, временные файлы удалены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_acceptance.py::test_flac_delivery_and_repeat</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Уведомления и кнопки меню</span></small>
+<h3>Связи нет 301 с</h3></div>
+<div class="outcome">после восстановления владелец получает одно уведомление с длительностью сбоя</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_alerts_icons.py::test_long_network_outage_alert_once_after_recovery</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Запуск и перезапуск</span></small>
+<h3>При запуске нет сети</h3></div>
+<div class="outcome">после восстановления связи бот возобновляет работу</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_instance.py::test_real_run_recovers_after_network_failure_at_start</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Запуск и перезапуск</span></small>
+<h3>Повторный запуск</h3></div>
+<div class="outcome">обработчики можно зарегистрировать заново</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_instance.py::test_dispatcher_can_be_built_repeatedly</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Jamendo</span></small>
+<h3>Нет ключа Jamendo</h3></div>
+<div class="outcome">источник отключён</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jamendo.py::test_disabled_without_client_id</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Ссылка на WAV</h3></div>
+<div class="outcome">отправлен MP3 с метаданными и подписью, временные файлы удалены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_wav_converted_and_sent</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>MP3 подготовлен</h3></div>
+<div class="outcome">перед отправкой остались результат и обложка</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_only_needed_files_remain_for_upload[False]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Ошибка записи тегов</h3></div>
+<div class="outcome">отправлен исходный MP3, незаконченная копия удалена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_only_needed_files_remain_for_upload[True]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Ссылка на альбом и выбор трека</h3></div>
+<div class="outcome">отправлен именно выбранный MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_album_is_offered_and_chosen_track_is_sent</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Запись длиннее допустимого времени конвертации</h3></div>
+<div class="outcome">отказ по длительности (E-DUR-LONG)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_too_long_recording</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Готовый MP3 превысил лимит</h3></div>
+<div class="outcome">отказ по размеру (E-SIZE-FILE), временные файлы удалены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_result_too_large</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Блокировка пользователя во время скачивания</h3></div>
+<div class="outcome">задание остановлено, файлы очищены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_ban_during_download</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Обложка загружается медленно</h3></div>
+<div class="outcome">скачивание аудио идёт параллельно, при блокировке обе операции остановлены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_cover_runs_concurrently_and_is_stopped_before_cleanup</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Пользователя заблокировали во время ожидания</h3></div>
+<div class="outcome">его задание снято с очереди</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_ban_removes_queued_job</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Одно место в очереди</h3></div>
+<div class="outcome">повтор от занятого пользователя отклонён, переполнение даёт E-QUEUE-FULL</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_one_active_job_per_user_and_queue_limit</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Загрузка, обработка и отправка аудио</span></small>
+<h3>Две активные задачи и 20 ожидающих</h3></div>
+<div class="outcome">21-я отклонена, обе активные получают MP3, медиапроцессы идут по одному</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_jobs.py::test_two_downloads_and_twenty_waiting</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Ограничение нагрузки на процессор</h3></div>
+<div class="outcome">полученный звук совпадает с эталоном побайтно</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_audio_matches_default_threading</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Короткое тестовое аудио</h3></div>
+<div class="outcome">распознана длительность около 2 с, результат в формате MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_probe_and_convert</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Тестовый файл in.opus</h3></div>
+<div class="outcome">после конвертации анализатор подтверждает формат MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_other_formats_converted[opus]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Тестовый файл in.flac</h3></div>
+<div class="outcome">после конвертации анализатор подтверждает формат MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_other_formats_converted[flac]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Тестовый файл in.ogg</h3></div>
+<div class="outcome">после конвертации анализатор подтверждает формат MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_other_formats_converted[ogg]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Тестовый файл in.m4a</h3></div>
+<div class="outcome">после конвертации анализатор подтверждает формат MP3</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_other_formats_converted[m4a]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Запись тегов и обложки в MP3</h3></div>
+<div class="outcome">звуковые данные сохранены без перекодирования</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_retag_mp3_with_cover</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка аудио и конвертация в MP3</span></small>
+<h3>Файл без аудио</h3></div>
+<div class="outcome">анализатор возвращает ошибку формата (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_media.py::test_probe_rejects_non_audio</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Доступный аудиофайл</h3></div>
+<div class="outcome">файл скачан полностью</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_download_ok</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Сервер заранее указал слишком большой размер</h3></div>
+<div class="outcome">загрузка отклонена (E-SIZE-SOURCE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_size_limit_by_content_length</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Сервер не указал размер</h3></div>
+<div class="outcome">при превышении лимита поток остановлен (E-SIZE-SOURCE)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_size_limit_without_content_length</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Вместо аудио пришла веб-страница</h3></div>
+<div class="outcome">отказ по формату (E-FMT)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_html_is_not_audio</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Для источника отключена проверка заголовка формата</h3></div>
+<div class="outcome">данные файла получены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_content_type_check_can_be_disabled</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Перенаправление в частную сеть</h3></div>
+<div class="outcome">переход запрещён (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_redirect_to_internal_address_is_blocked[to-private-network]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Перенаправление к служебному адресу облака</h3></div>
+<div class="outcome">переход запрещён (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_redirect_to_internal_address_is_blocked[to-cloud-metadata]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Перенаправление на локальный IP</h3></div>
+<div class="outcome">переход запрещён (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_redirect_to_ip_literal_is_blocked</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Перенаправление на заблокированный домен</h3></div>
+<div class="outcome">переход запрещён (E-URL-BLOCKED)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_redirect_to_banned_domain</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Перенаправление на разрешённый адрес</h3></div>
+<div class="outcome">файл скачан</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_allowed_redirect</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Цепочка перенаправлений зациклилась</h3></div>
+<div class="outcome">переходы остановлены, загрузка прервана</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_redirect_loop_limited</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Временные сбои сервера</h3></div>
+<div class="outcome">после трёх повторов загрузка прекращена (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_retries_on_5xx</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Сервер сообщил, что файла нет (404)</h3></div>
+<div class="outcome">запрос не повторяется</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_no_retry_on_404</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Ответ источника разбит на части</h3></div>
+<div class="outcome">данные прочитаны полностью</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_get_json_reads_whole_streamed_body</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Ответ источника больше допустимого</h3></div>
+<div class="outcome">чтение остановлено (E-DL-FAIL)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_get_json_size_limit</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Скачивание, ограничения и перенаправления</span></small>
+<h3>Домен указывает на внутренний адрес</h3></div>
+<div class="outcome">обращение заблокировано (E-URL-INVALID)</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_net.py::test_internal_name_directly</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Пять запросов за первые 5 с, затем шестой</h3></div>
+<div class="outcome">отказ с паузой 55 с, после паузы запрос принят</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_rate_limit_per_minute</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Тестовый лимит 3 за сутки</h3></div>
+<div class="outcome">четвёртый запрос отклонён, через 24 часа доступ восстановлен</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_rate_limit_per_day</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Тестовый порог 3 нарушения</h3></div>
+<div class="outcome">блокировка на час начинается с третьего нарушения</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_auto_ban_after_violations</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Повторный вход</h3></div>
+<div class="outcome">сохранён выбранный язык</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_touch_user_keeps_language</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Перезапуск при незавершённых заданиях</h3></div>
+<div class="outcome">прерванные задания найдены и отмечены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_interrupted_jobs</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Домен заблокирован и разблокирован</h3></div>
+<div class="outcome">список запретов обновляется в обоих случаях</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_domain_bans_cached</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Обновление старой базы и перезапуск</h3></div>
+<div class="outcome">история загрузок сохраняется</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_history_migrates_existing_database_and_survives_restart</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Очистка базы</h3></div>
+<div class="outcome">устаревшие записи удалены, свежие сохранены</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_purge</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>База данных и лимиты запросов</span></small>
+<h3>Недельная статистика</h3></div>
+<div class="outcome">показаны семь суток, неотправленное аудио исключено из объёма</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_storage_limits.py::test_stats_exclude_unsent_audio_and_count_seven_days</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Первое нажатие «Запустить»</h3></div>
+<div class="outcome">команда скрыта, показаны приветствие и условия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_start_message_is_removed_and_terms_shown</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Первое сообщение без команды</h3></div>
+<div class="outcome">бот начинает знакомство и показывает условия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_any_first_message_starts_dialog</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Пользователь принял условия</h3></div>
+<div class="outcome">доступно меню управления</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_accepting_terms_shows_buttons</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Повторный /start после согласия</h3></div>
+<div class="outcome">приветствие и меню без повторного запроса согласия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_start_for_returning_user_shows_buttons</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Подпись кнопки на другом языке</h3></div>
+<div class="outcome">действие распознано</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_buttons_work_in_both_languages</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Неизвестная команда и справка во время загрузки</h3></div>
+<div class="outcome">меню доступно, задание продолжается</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_menu_during_active_download</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Нажатие «О боте»</h3></div>
+<div class="outcome">показаны назначение и версия</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_about_button_describes_the_bot</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Старая команда или кнопка удаления данных</h3></div>
+<div class="outcome">данные остаются, в меню такой кнопки нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_data_deletion_is_not_offered</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Выбран английский язык</h3></div>
+<div class="outcome">текст и кнопки переключились на английский</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_language_button_switches_keyboard</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Владелец открывает статистику и меняет язык</h3></div>
+<div class="outcome">в обоих меню три ряда по две кнопки, статистика доступна</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_owner_gets_statistics_button</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Обычный пользователь отправил «Статистика»</h3></div>
+<div class="outcome">отчёт владельца скрыт</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_statistics_button_text_from_other_user_is_ignored</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Заблокированный пользователь обращается к боту</h3></div>
+<div class="outcome">справка доступна, список источников закрыт</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_banned_user_keeps_help</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Ссылка на неподдерживаемый сервис</h3></div>
+<div class="outcome">объяснена причина отказа, меню доступно</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_link_rejection_keeps_buttons</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Просмотр истории</h3></div>
+<div class="outcome">до согласия показаны условия, без загрузок показано сообщение о пустой истории</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_history_requires_terms_and_handles_empty_list</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Листание и повтор из истории</h3></div>
+<div class="outcome">используется исходная ссылка выбранной записи</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_history_pages_and_repeat_keep_original_track</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Чужая, устаревшая или повреждённая кнопка истории</h3></div>
+<div class="outcome">повторная загрузка отклонена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_history_rejects_foreign_expired_and_invalid_buttons</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Повтор из истории</h3></div>
+<div class="outcome">заново проверяются согласие и текущая блокировка домена</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_history_checks_current_domain_ban_and_terms</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Выбран трек в альбоме</h3></div>
+<div class="outcome">задание принято, список треков остаётся доступным</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_choosing_album_track_starts_its_download</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Длинный альбом</h3></div>
+<div class="outcome">страницы листаются по кругу в обе стороны</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_album_pages_can_be_turned</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Чужой или устаревший список</h3></div>
+<div class="outcome">бот просит прислать ссылку заново, задание не создано</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_outdated_or_foreign_album_list_is_refused</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>15 нажатий на трек подряд</h3></div>
+<div class="outcome">одно задание и 14 подсказок без блокировки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_choosing_several_tracks_at_once_is_not_punished</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>При запуске бота</h3></div>
+<div class="outcome">прежнее меню команд Telegram очищено</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_command_menu_is_removed</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Нажатие кнопки под сообщением</h3></div>
+<div class="outcome">бот подтверждает нажатие в Telegram</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_callbacks_are_answered</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Старая кнопка поиска или название трека</h3></div>
+<div class="outcome">обновлено меню без сетевого поиска</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_old_search_button_and_title_refresh_keyboard_without_network</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Старая кнопка результата поиска</h3></div>
+<div class="outcome">загрузка не запускается</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_expired_search_buttons_cannot_submit_jobs</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Запрос подробной статистики</h3></div>
+<div class="outcome">отчёт получает только владелец</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_extended_statistics_only_for_owner</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Статистика на английском</h3></div>
+<div class="outcome">семь суточных значений показаны цифрами</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_weekly_downloads_are_plain_numbers_in_english</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Жалоба со ссылкой до согласия, язык русский</h3></div>
+<div class="outcome">владелец получает одно сообщение, загрузки нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_contact_links_are_not_downloaded[ru]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Жалоба со ссылкой до согласия, язык английский</h3></div>
+<div class="outcome">владелец получает одно сообщение, загрузки нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_contact_links_are_not_downloaded[en]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Блокировка и обращения через 59 и 60 секунд</h3></div>
+<div class="outcome">связь доступна, повтор разрешён ровно через минуту</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_contact_rate_window</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Локальная ссылка, язык русский</h3></div>
+<div class="outcome">бот объясняет запрет внутренних адресов до обращения к источнику</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_local_address_explained[ru-\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0438 \u0432\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u0438\u0435]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Локальная ссылка, язык английский</h3></div>
+<div class="outcome">бот объясняет запрет внутренних адресов до обращения к источнику</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_local_address_explained[en-Local and internal]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Кнопка жалобы, язык русский</h3></div>
+<div class="outcome">ответ со ссылкой передан владельцу целиком, загрузки и повторной отправки нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_complaint_button_and_delivery[ru-\U0001f6a9 \u041f\u043e\u0434\u0430\u0442\u044c \u0436\u0430\u043b\u043e\u0431\u0443]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Кнопка жалобы, язык английский</h3></div>
+<div class="outcome">ответ со ссылкой передан владельцу целиком, загрузки и повторной отправки нет</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_complaint_button_and_delivery[en-\U0001f6a9 Report an issue]</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Поле жалобы закрыто</h3></div>
+<div class="outcome">справка и обычная ссылка работают, владельцу ничего не передано</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_complaint_does_not_capture_regular_messages</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Меню и действия в чате</span></small>
+<h3>Пользователь заблокирован</h3></div>
+<div class="outcome">можно исправить жалобу из 1501 символа и отправить 1500, загрузка закрыта</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_ui.py::test_banned_user_can_correct_complaint</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Неизвестный сайт</h3></div>
+<div class="outcome">отказ с указанием неподдерживаемого источника</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_unsupported_source</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Ссылки разных типов</h3></div>
+<div class="outcome">выбран подходящий обработчик источника</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_adapter_selection</code></details></article><article class="passed">
+<div class="label">Пройдено</div>
+<div><small><span>Интеграционный</span> · <span>Проверка ссылок и адресов</span></small>
+<h3>Проверка корректной ссылки</h3></div>
+<div class="outcome">получен объект URL для дальнейшей обработки</div>
+<details><summary>Тест и подробности</summary>
+<code>tests/test_urlcheck.py::test_url_object_type</code></details></article>
+</main><script>
+const get = id => document.getElementById(id);
+const controls = ['q','status','kind','area'].map(get);
+const rows = Array.from(document.querySelectorAll('article'), el => ({
+  el, text:el.textContent.toLocaleLowerCase('ru'), status:el.className,
+  kind:el.querySelector('small span').textContent, area:el.querySelector('small span:last-child').textContent
+}));
+function update() {
+  const [query,status,kind,area] = controls.map(c=>c.value.trim());
+  let count=0;
+  for (const row of rows) {
+    row.el.hidden = Boolean((status && status!==row.status) || (kind && kind!==row.kind) ||
+       (area && area!==row.area) || !row.text.includes(query.toLocaleLowerCase('ru')));
+    if (!row.el.hidden) count++;
+  }
+  get('counter').textContent = 'Показано '+count+' из '+rows.length;
+}
+for (const c of controls) c.addEventListener('input',update);
+get('clear').onclick=()=>{for (const c of controls) c.value=''; update();};
+update();
+</script></body></html>

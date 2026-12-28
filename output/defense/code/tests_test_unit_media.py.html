@@ -1,0 +1,223 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_unit_media.py</h2><pre><code>&quot;&quot;&quot;Проверка контрактов медиапроцессов, кодеков и источников без запуска программ.&quot;&quot;&quot;
+
+import asyncio
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from yarl import URL
+
+from musicbot import media, urlcheck
+from musicbot.config import ConfigError, Settings, load_settings
+from musicbot.errors import BotError
+from musicbot.sources import registry
+from musicbot.sources.direct import DirectLinkAdapter
+from tests.scenarios import case
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    &quot;exception&quot;,
+    [
+        case(&quot;Утилита завершилась штатно → результат получен без принудительной остановки&quot;, None),
+        case(
+            &quot;Время работы утилиты истекло → процесс остановлен, завершение подтверждено&quot;,
+            asyncio.TimeoutError(),
+        ),
+        case(
+            &quot;Операция прервана → процесс остановлен, исключение передано вызывающему коду&quot;,
+            asyncio.CancelledError(),
+        ),
+    ],
+)
+async def test_reap_media_process(monkeypatch, exception):
+    child = Mock(returncode=None)
+    child.communicate = AsyncMock(return_value=(b&quot;ok&quot;, b&quot;&quot;), side_effect=exception)
+    child.wait = AsyncMock()
+    create = AsyncMock(return_value=child)
+    monkeypatch.setattr(media.asyncio, &quot;create_subprocess_exec&quot;, create)
+    if exception:
+        with pytest.raises(type(exception)):
+            await media.run_tool([&quot;encoder&quot;, &quot;long file.wav&quot;], 1)
+        child.kill.assert_called_once()
+        child.wait.assert_awaited_once()
+    else:
+        assert await media.run_tool([&quot;encoder&quot;, &quot;long file.wav&quot;], 1) == (0, b&quot;ok&quot;, b&quot;&quot;)
+        child.kill.assert_not_called()
+    assert create.await_args.args == (&quot;encoder&quot;, &quot;long file.wav&quot;)
+
+
+@pytest.mark.parametrize(
+    &quot;output,expected&quot;,
+    [
+        case(&quot;Анализатор завершился с кодом 1 → файл отклонён ({expected})&quot;, (1, b&quot;&quot;, b&quot;bad&quot;), &quot;E-FMT&quot;),
+        case(&quot;Анализатор вернул повреждённые данные → файл отклонён ({expected})&quot;, (0, b&quot;bad&quot;, b&quot;&quot;), &quot;E-FMT&quot;),
+        case(
+            &quot;В ответе анализатора нет аудиопотока → неподходящий формат ({expected})&quot;,
+            (0, b&quot;{}&quot;, b&quot;&quot;),
+            &quot;E-FMT&quot;,
+        ),
+        case(&quot;Анализатор не удалось запустить → ошибка обработки ({expected})&quot;, OSError(), &quot;E-CV-FAIL&quot;),
+        case(&quot;Истекло время анализа → файл отклонён ({expected})&quot;, asyncio.TimeoutError(), &quot;E-FMT&quot;),
+    ],
+)
+async def test_bad_probe(monkeypatch, tmp_path, output, expected):
+    run = AsyncMock(side_effect=[output])
+    monkeypatch.setattr(media, &quot;run_tool&quot;, run)
+    with pytest.raises(BotError) as err:
+        await media.Media().probe(tmp_path / &quot;input&quot;)
+    assert err.value.code == expected
+    assert run.await_args.args[1] == 60
+
+
+async def test_probe_duration_fallback_and_retag(monkeypatch, tmp_path):
+    &quot;&quot;&quot;Неизвестная длительность и ошибка обложки → время взято из аудио, теги записаны без перекодирования&quot;&quot;&quot;
+    info = {
+        &quot;streams&quot;: [{&quot;codec_type&quot;: &quot;audio&quot;, &quot;codec_name&quot;: &quot;mp3&quot;, &quot;duration&quot;: &quot;13.7&quot;}],
+        &quot;format&quot;: {&quot;format_name&quot;: &quot;mp3&quot;, &quot;duration&quot;: &quot;N/A&quot;},
+    }
+    run = AsyncMock(side_effect=[(0, json.dumps(info).encode(), b&quot;&quot;), (1, b&quot;&quot;, b&quot;cover&quot;), (0, b&quot;&quot;, b&quot;&quot;)])
+    monkeypatch.setattr(media, &quot;run_tool&quot;, run)
+    monkeypatch.setattr(media.shutil, &quot;which&quot;, lambda name: name)
+    tool = media.Media()
+    assert tool.available()
+    src, out, art = (tmp_path / name for name in (&quot;i&quot;, &quot;o&quot;, &quot;c&quot;))
+    result = await tool.probe(src)
+    assert result.is_mp3 and result.duration == 13.7
+    await tool.retag_mp3(src, out, {&quot;artist&quot;: None, &quot;title&quot;: &quot;Song&quot;}, art)
+    with_art, without = [c.args[0] for c in run.await_args_list[1:]]
+    assert str(art) in with_art and str(art) not in without
+    assert without[without.index(&quot;-c:a&quot;) + 1] == &quot;copy&quot; and &quot;title=Song&quot; in without
+
+
+@pytest.mark.parametrize(
+    &quot;error&quot;,
+    [
+        case(&quot;FFmpeg не запускается → одна попытка при 192 кбит/с и сообщение об ошибке&quot;, OSError()),
+        case(
+            &quot;Время конвертации истекло → ошибка без повторов с пониженным битрейтом&quot;, asyncio.TimeoutError()
+        ),
+        case(
+            &quot;FFmpeg завершился с кодом 3 → ошибка без снижения битрейта 192 кбит/с&quot;,
+            (3, b&quot;&quot;, b&quot;conversion error&quot;),
+        ),
+    ],
+)
+async def test_conversion_failure_preserves_bitrate(monkeypatch, tmp_path, error):
+    run = AsyncMock(side_effect=[error])
+    monkeypatch.setattr(media, &quot;run_tool&quot;, run)
+    with pytest.raises(BotError) as caught:
+        await media.Media().to_mp3(tmp_path / &quot;i&quot;, tmp_path / &quot;o&quot;, &quot;192k&quot;, {})
+    assert caught.value.code == &quot;E-CV-FAIL&quot;
+    args = run.await_args.args[0]
+    assert args[args.index(&quot;-b:a&quot;) + 1] == &quot;192k&quot; and run.await_count == 1
+
+
+@pytest.mark.parametrize(
+    &quot;delta&quot;,
+    [
+        case(&quot;Обложка на байт меньше лимита → сохранена с первой попытки&quot;, -1),
+        case(&quot;Обложка ровно на пределе размера → сохранена с первой попытки&quot;, 0),
+        case(&quot;Обложка превышает лимит на байт → удалена после четырёх попыток уменьшения&quot;, 1),
+    ],
+)
+async def test_thumbnail_exact_size(tmp_path, delta):
+    art = tmp_path / &quot;thumb.jpg&quot;
+    art.write_bytes(b&quot;a&quot; * (media.THUMBNAIL_MAX_BYTES + delta))
+    tool = media.Media()
+    tool._ffmpeg_run = AsyncMock()
+    assert await tool.make_thumbnail(tmp_path / &quot;input&quot;, art) == (delta &lt;= 0)
+    assert art.exists() == (delta &lt;= 0)
+    assert tool._ffmpeg_run.await_count == (1 if delta &lt;= 0 else 4)
+
+
+def test_registry_discovery_without_external_sources(monkeypatch):
+    &quot;&quot;&quot;Поиск источников → только включённый обработчик принимает подходящую ссылку&quot;&quot;&quot;
+    enabled = Mock(spec=registry.SourceAdapter, priority=2)
+    enabled.name = &quot;enabled&quot;
+    enabled.setup.return_value = True
+    disabled = Mock(spec=registry.SourceAdapter)
+    disabled.setup.return_value = False
+    adapters = {&quot;test&quot;: enabled, &quot;other&quot;: disabled, &quot;empty&quot;: None}
+    monkeypatch.setattr(
+        registry.pkgutil,
+        &quot;iter_modules&quot;,
+        lambda _: [SimpleNamespace(name=n) for n in [&quot;_private&quot;, &quot;base&quot;, *adapters]],
+    )
+    load = lambda n: SimpleNamespace(adapter=adapters[n.rsplit(&quot;.&quot;, 1)[1]])
+    monkeypatch.setattr(registry, &quot;importlib&quot;, SimpleNamespace(import_module=load))
+    reg = registry.SourceRegistry.discover(Settings())
+    assert reg.adapters == [enabled]
+    enabled.matches.return_value = True
+    assert reg.match(URL(&quot;https://a.example&quot;)) is enabled
+    enabled.matches.return_value = False
+    assert reg.match(URL(&quot;https://a.example&quot;)) is None
+
+
+async def test_direct_names_and_classification():
+    &quot;&quot;&quot;Прямая ссылка на FLAC → определены исполнитель и название, неизвестный источник отклонён&quot;&quot;&quot;
+    adapter = DirectLinkAdapter()
+    addr = URL(&quot;https://audio.example/Band%20-%20Song.FLAC&quot;)
+    assert adapter.matches(addr)
+    info = await adapter.resolve(addr, None)
+    assert (info.artist, info.title, info.url) == (&quot;Band&quot;, &quot;Song&quot;, str(addr))
+    select = Mock()
+    select.match.return_value = None
+    with pytest.raises(BotError) as err:
+        urlcheck.classify(str(addr), registry=select, banned=[], streaming=[])
+    assert err.value.code == &quot;E-SRC-UNSUPPORTED&quot;
+
+
+@pytest.mark.parametrize(
+    &quot;bad&quot;,
+    [
+        case(&quot;Незавершённая строка «{bad}» → настройки отклонены из-за ошибки синтаксиса&quot;, &quot;malformed =&quot;),
+        case(&quot;Ноль исполнителей ({bad}) → настройки отклонены, требуется хотя бы один&quot;, &quot;workers = 0&quot;),
+        case(&quot;Отрицательная длина очереди ({bad}) → настройки отклонены, минимум 1&quot;, &quot;queue_max = -1&quot;),
+        case(&quot;Неизвестный параметр {bad} → настройки отклонены&quot;, &quot;extra=1&quot;),
+        case(&quot;Число вместо списка доменов ({bad}) → настройки отклонены&quot;, &quot;streaming_blocklist = 1&quot;),
+        case(&quot;Текст вместо числа исполнителей ({bad}) → настройки отклонены&quot;, &#x27;workers = &quot;many&quot;&#x27;),
+    ],
+)
+def test_invalid_config(tmp_path, bad):
+    cfg = tmp_path / &quot;config.toml&quot;
+    cfg.write_text(bad, encoding=&quot;utf8&quot;)
+    with pytest.raises(ConfigError):
+        load_settings(cfg, tmp_path / &quot;no.env&quot;, environ={&quot;BOT_TOKEN&quot;: &quot;test&quot;})
+
+
+def test_types_and_precedence(tmp_path):
+    &quot;&quot;&quot;Настройки из окружения и файла → приоритет и типы значений сохранены&quot;&quot;&quot;
+    env = tmp_path / &quot;.env&quot;
+    env.write_text(&#x27;# ignore\n\nNO_EQUAL\nWORKERS=&quot;3&quot;\nBOT_TOKEN=demo\n&#x27;, encoding=&quot;utf8&quot;)
+    settings = load_settings(
+        tmp_path / &quot;none&quot;,
+        env,
+        environ={&quot;STREAMING_BLOCKLIST&quot;: &quot;A.Example, b.example&quot;, &quot;DATA_DIR&quot;: str(tmp_path)},
+    )
+    assert settings.data_dir == tmp_path and settings.workers == 3
+    assert settings.streaming_blocklist == (&quot;a.example&quot;, &quot;b.example&quot;)
+    assert settings.max_source_bytes == 200 * 1024 * 1024
+</code></pre></article></main></body></html>

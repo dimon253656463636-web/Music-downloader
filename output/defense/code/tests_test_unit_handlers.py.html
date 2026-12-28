@@ -1,0 +1,495 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/test_unit_handlers.py</h2><pre><code>&quot;&quot;&quot;Обработчики вызываются напрямую. Диспетчер, база, сеть и очередь не запускаются.&quot;&quot;&quot;
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from aiogram.exceptions import TelegramNetworkError
+from aiogram.methods import GetMe
+from aiogram.types import CallbackQuery, Message
+
+from musicbot.config import Settings
+from musicbot.errors import BotError
+from musicbot.handlers import admin, middleware, user
+from musicbot.i18n import I18n
+from musicbot.keyboards import TRACK_LABEL_MAX, history_keyboard
+from musicbot.sources.base import TrackOption
+from musicbot.storage import Download, User
+from tests.scenarios import case
+
+pytestmark = pytest.mark.unit
+LINK = &quot;https://audio.example/Track.flac&quot;
+
+
+@pytest.fixture
+def chat():
+    msg = Mock(spec=Message)
+    msg.answer = AsyncMock(return_value=SimpleNamespace(message_id=51))
+    msg.delete = AsyncMock()
+    msg.edit_reply_markup = AsyncMock()
+    msg.chat = SimpleNamespace(id=7, type=&quot;private&quot;)
+    msg.from_user = SimpleNamespace(id=7, language_code=&quot;ru&quot;, is_bot=False)
+    msg.text = LINK
+    msg.reply_to_message = None
+    msg.bot = AsyncMock()
+    cb = Mock(spec=CallbackQuery, message=msg, from_user=msg.from_user, answer=AsyncMock())
+    storage = AsyncMock()
+    storage.banned_domains = set()
+    storage.now = Mock(return_value=4000000)
+    storage.create_job.return_value = 87
+    jobs = Mock(
+        queued=3,
+        running=1,
+        block_user_job=AsyncMock(return_value=True),
+        block_domain_jobs=AsyncMock(),
+    )
+    jobs.reserve.return_value = 2
+    jobs.is_busy.return_value = False
+    registry = Mock(adapters=[SimpleNamespace(title_key=&quot;sources.direct&quot;)])
+    registry.match.return_value = SimpleNamespace(name=&quot;direct&quot;)
+    settings = Settings(
+        owner_id=42,
+        owner_contact=&quot;@contact&quot;,
+        terms_url=&quot;https://terms.example&quot;,
+        privacy_url=&quot;https://privacy.example&quot;,
+    )
+    ctx = SimpleNamespace(
+        storage=storage, jobs=jobs, settings=settings, registry=registry, i18n=I18n(), limiter=AsyncMock()
+    )
+    return msg, cb, ctx, User(7, &quot;ru&quot;, 12, None, None)
+
+
+async def test_welcome_and_terms_gate(chat):
+    &quot;&quot;&quot;До принятия условий → показаны ссылки на документы, после согласия доступна «История»&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    new = User(7, &quot;ru&quot;, None, None, None)
+    for handler in (user.cmd_start, user.on_message, user.cmd_history):
+        msg.answer.reset_mock()
+        await handler(msg, ctx, new, &quot;ru&quot;)
+        assert msg.answer.await_count == 2
+        text = msg.answer.await_args.args[0]
+        assert &quot;https://terms.example&quot; in text and &quot;https://privacy.example&quot; in text
+        ctx.jobs.activate.assert_not_called()
+    await user.cb_accept_terms(cb, ctx, account, &quot;ru&quot;)
+    ctx.storage.accept_terms.assert_awaited_once_with(7)
+    msg.edit_reply_markup.assert_awaited_once_with(reply_markup=None)
+    await user.cmd_start(msg, ctx, account, &quot;ru&quot;)
+    assert &quot;История&quot; in msg.answer.await_args.args[0]
+
+
+@pytest.mark.parametrize(&quot;lang&quot;, [&quot;ru&quot;, &quot;en&quot;])
+async def test_missing_url_has_example(chat, lang):
+    &quot;&quot;&quot;Текст без ссылки, язык {lang} → в подсказке есть пример адреса аудиофайла&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = &quot;Just a title&quot;
+    await user.on_message(msg, ctx, account, lang)
+    assert &quot;https://audio.example/track.mp3&quot; in msg.answer.await_args.args[0]
+    ctx.limiter.check_and_count.assert_not_awaited()
+    ctx.jobs.reserve.assert_not_called()
+
+
+async def test_button_bindings_and_locale(chat):
+    &quot;&quot;&quot;Кнопки справки, источников и языка → действия распознаны, неизвестный язык проигнорирован&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    router = user.create_user_router(ctx.i18n)
+    assert {h.callback for h in router.callback_query.handlers} &gt;= {
+        user.cb_accept_terms,
+        user.cb_repeat,
+        user.cb_pick,
+        user.cb_lang,
+    }
+    assert router.message.handlers[-1].callback == user.on_message
+    for handler, expected in [
+        (user.cmd_help, &quot;@contact&quot;),
+        (user.cmd_sources, &quot;Прямые&quot;),
+        (user.cmd_about, &quot;Версия&quot;),
+    ]:
+        await handler(msg, ctx, account, &quot;ru&quot;)
+        assert expected in msg.answer.await_args.args[0]
+    await user.cmd_lang(msg, ctx, &quot;ru&quot;)
+    assert &quot;Choose language&quot; in msg.answer.await_args.args[0]
+    cb.data = &quot;lang:xx&quot;
+    await user.cb_lang(cb, ctx, account)
+    ctx.storage.set_language.assert_not_awaited()
+    cb.data = &quot;lang:en&quot;
+    await user.cb_lang(cb, ctx, account)
+    ctx.storage.set_language.assert_awaited_once_with(7, &quot;en&quot;)
+    assert &quot;History&quot; in msg.answer.await_args.kwargs[&quot;reply_markup&quot;].keyboard[0][0].text
+
+
+@pytest.mark.parametrize(&quot;lang&quot;, [&quot;ru&quot;, &quot;en&quot;])
+def test_terms_without_published_pages(chat, lang):
+    &quot;&quot;&quot;Адреса документов пусты, язык {lang} → показан текст условий без пустых ссылок&quot;&quot;&quot;
+    _, _, ctx, _ = chat
+    ctx.settings = Settings()
+    assert user.terms_text(ctx, lang) == ctx.i18n.t(lang, &quot;start.terms&quot;)
+
+
+async def test_callback_message_was_removed(chat):
+    &quot;&quot;&quot;Исходное сообщение удалено → согласие и язык сохранены без попытки изменить сообщение&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    cb.message = None
+    await user.cb_accept_terms(cb, ctx, account, &quot;ru&quot;)
+    ctx.storage.accept_terms.assert_awaited_once_with(7)
+    cb.data = &quot;lang:en&quot;
+    await user.cb_lang(cb, ctx, account)
+    ctx.storage.set_language.assert_awaited_once_with(7, &quot;en&quot;)
+    assert cb.answer.await_count == 2
+    msg.answer.assert_not_awaited()
+
+
+async def test_failed_insert_releases_unpersisted_job(chat):
+    &quot;&quot;&quot;Не удалось записать задание в базу → место освобождено, работа не запущена&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    ctx.storage.create_job.side_effect = OSError(&quot;disk full&quot;)
+    with pytest.raises(OSError, match=&quot;disk full&quot;):
+        await user.on_message(msg, ctx, account, &quot;ru&quot;)
+    ctx.storage.update_job.assert_not_awaited()
+    ctx.jobs.release.assert_called_once()
+    ctx.jobs.activate.assert_not_called()
+    msg.answer.assert_not_awaited()
+
+
+async def test_immediate_download_and_invalid_input_do_not_penalize_user(chat):
+    &quot;&quot;&quot;Локальный адрес, затем корректная ссылка → отказ без штрафа, вторая ссылка принята без ожидания&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = &quot;http://127.0.0.1/test.mp3&quot;
+    await user.on_message(msg, ctx, account, &quot;ru&quot;)
+    assert ctx.storage.create_job.await_args.kwargs[&quot;error_code&quot;] == &quot;E-URL-INVALID&quot;
+    ctx.limiter.register_violation.assert_not_awaited()
+    ctx.jobs.reserve.assert_not_called()
+    msg.text = LINK
+    ctx.jobs.reserve.return_value = 0
+    await user.on_message(msg, ctx, account, &quot;ru&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;status.accepted&quot;)
+    ctx.jobs.activate.assert_called_once()
+
+
+async def test_history_page_expired_between_clicks(chat):
+    &quot;&quot;&quot;Страница истории исчезла при листании → предупреждение об устаревшем списке&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    ctx.storage.download_history.return_value = ([], 0)
+    cb.data = &quot;history:87:1&quot;
+    await user.cb_history(cb, ctx, account, &quot;ru&quot;)
+    ctx.storage.download_history.assert_awaited_once()
+    cb.answer.assert_awaited_once_with(ctx.i18n.t(&quot;ru&quot;, &quot;history.outdated&quot;), show_alert=True)
+    msg.edit_reply_markup.assert_not_awaited()
+
+
+def test_history_hides_query_and_preserves_identity_on_truncation():
+    &quot;&quot;&quot;Длинное имя в истории → подпись сокращена, параметры ссылки скрыты, номер записи сохранён&quot;&quot;&quot;
+    url = &quot;https://files.example/&quot; + &quot;x&quot; * 100 + &quot;?private=1&quot;
+    items = [Download(95, url, None, None, 1000)]
+    rows = history_keyboard(items, 1, 95, 0).inline_keyboard
+    assert len(rows) == 1
+    button = rows[0][0]
+    assert button.text.endswith(&quot;…&quot;) and len(button.text) == TRACK_LABEL_MAX
+    assert &quot;private&quot; not in button.text and button.callback_data == &quot;repeat:95&quot;
+
+
+@pytest.mark.parametrize(
+    &quot;fail&quot;,
+    [
+        case(&quot;Две ссылки в сообщении → принята первая, указано место 2 в очереди без кнопок под статусом&quot;, &quot;none&quot;),
+        case(&quot;Пользователь уже занят → новый запрос отклонён, нарушение учтено&quot;, &quot;busy&quot;),
+        case(&quot;Не удалось подтвердить приём → место освобождено, в базе отмечен сбой&quot;, &quot;ack&quot;),
+    ],
+)
+async def test_reservation_rolls_back_or_activates(chat, fail):
+    msg, _, ctx, account = chat
+    msg.text = LINK + &quot; https://ignored.example/2.mp3&quot;
+    if fail == &quot;ack&quot;:
+        msg.answer.side_effect = OSError()
+        with pytest.raises(OSError):
+            await user.on_message(msg, ctx, account, &quot;ru&quot;)
+        ctx.jobs.release.assert_called_once()
+        ctx.jobs.activate.assert_not_called()
+        assert ctx.storage.update_job.await_args.kwargs[&quot;error_code&quot;] == &quot;E-INTERNAL&quot;
+    elif fail == &quot;busy&quot;:
+        ctx.jobs.reserve.side_effect = BotError(&quot;E-BUSY&quot;)
+        await user.on_message(msg, ctx, account, &quot;ru&quot;)
+        ctx.limiter.register_violation.assert_awaited_once_with(7)
+        assert ctx.storage.create_job.await_args.kwargs[&quot;status&quot;] == &quot;rejected&quot;
+    else:
+        await user.on_message(msg, ctx, account, &quot;ru&quot;)
+        job = ctx.jobs.activate.call_args.args[0]
+        assert str(job.url) == LINK and job.id == 87 and job.status is not None
+        assert &quot;очереди: 2&quot; in msg.answer.await_args.args[0] and &quot;первую&quot; in msg.answer.await_args.args[0]
+        assert msg.answer.await_args.kwargs.get(&quot;reply_markup&quot;) is None
+
+
+async def test_unknown_command_does_not_affect_active_job(chat):
+    &quot;&quot;&quot;Неизвестная команда во время загрузки → бот подсказывает, где меню, и не меняет задание&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = &quot;/unknown&quot;
+    ctx.jobs.is_busy.return_value = True
+    await user.on_message(msg, ctx, account, &quot;ru&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;misc.unknown_command&quot;)
+    ctx.jobs.block_user_job.assert_not_awaited()
+    ctx.jobs.reserve.assert_not_called()
+    ctx.jobs.release.assert_not_called()
+
+
+async def test_history_page_and_repeat_revalidate_owner(chat):
+    &quot;&quot;&quot;Повтор из истории → проверяются владелец, срок хранения и занятость пользователя&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    ctx.storage.download_history.return_value = ([], 0)
+    await user.cmd_history(msg, ctx, account, &quot;ru&quot;)
+    assert &quot;пуста&quot; in msg.answer.await_args.args[0]
+    items = [Download(12, LINK, None, None, 999), Download(10, LINK, &quot;Song&quot;, &quot;Group&quot;, 777)]
+    ctx.storage.download_history.return_value = (items, 10)
+    await user.cmd_history(msg, ctx, account, &quot;ru&quot;)
+    kb = msg.answer.await_args.kwargs[&quot;reply_markup&quot;].inline_keyboard
+    assert &quot;Track&quot; in kb[0][0].text and &quot;Group&quot; in kb[1][0].text
+    cb.data = kb[-1][-1].callback_data
+    await user.cb_history(cb, ctx, account, &quot;ru&quot;)
+    ctx.storage.download_history.assert_awaited_with(7, 4000000 - 30 * 86400, 8, offset=8, max_id=12)
+    msg.edit_reply_markup.assert_awaited_once()
+    cb.data = kb[0][0].callback_data
+    ctx.storage.download_url.return_value = LINK
+    await user.cb_repeat(cb, ctx, account, &quot;ru&quot;)
+    ctx.storage.download_url.assert_awaited_once_with(7, 12, 4000000 - 30 * 86400)
+    ctx.jobs.activate.assert_called_once()
+    ctx.jobs.is_busy.return_value = True
+    await user.cb_repeat(cb, ctx, account, &quot;ru&quot;)
+    ctx.jobs.activate.assert_called_once()
+    assert cb.answer.await_args.kwargs[&quot;show_alert&quot;]
+
+
+@pytest.mark.parametrize(&quot;raw&quot;, [&quot;bad&quot;, &quot;-1&quot;, &quot;18446744073709551616&quot;])
+async def test_reject_invalid_buttons(chat, raw):
+    &quot;&quot;&quot;Кнопка с недопустимым номером «{raw}» → показано предупреждение, задание не запущено&quot;&quot;&quot;
+    _, cb, ctx, account = chat
+    for handler, data in [
+        (user.cb_history, f&quot;history:{raw}:0&quot;),
+        (user.cb_repeat, f&quot;repeat:{raw}&quot;),
+        (user.cb_page, f&quot;page:{raw}:0&quot;),
+        (user.cb_pick, f&quot;pick:{raw}:0&quot;),
+    ]:
+        cb.data = data
+        ctx.jobs.menus.get.return_value = None
+        await handler(cb, ctx, account, &quot;ru&quot;)
+        assert cb.answer.await_args.kwargs[&quot;show_alert&quot;]
+    ctx.storage.download_url.assert_not_awaited()
+    ctx.jobs.activate.assert_not_called()
+
+
+async def test_album_selection_keeps_own_link(chat):
+    &quot;&quot;&quot;Девятый трек альбома → запущена загрузка по ссылке выбранного трека&quot;&quot;&quot;
+    msg, cb, ctx, account = chat
+    ctx.jobs.menus.get.return_value = SimpleNamespace(options=[TrackOption(LINK, &quot;Sun&quot;)] * 9)
+    cb.data = &quot;page:9:1&quot;
+    await user.cb_page(cb, ctx, account, &quot;ru&quot;)
+    kb = msg.edit_reply_markup.await_args.kwargs[&quot;reply_markup&quot;].inline_keyboard
+    cb.data = kb[0][0].callback_data
+    assert cb.data == &quot;pick:9:8&quot;
+    ctx.jobs.is_busy.return_value = True
+    await user.cb_pick(cb, ctx, account, &quot;ru&quot;)
+    ctx.jobs.activate.assert_not_called()
+    ctx.jobs.is_busy.return_value = False
+    await user.cb_pick(cb, ctx, account, &quot;ru&quot;)
+    assert str(ctx.jobs.activate.call_args.args[0].url) == LINK
+    ctx.jobs.menus.get.assert_called_with(9, 7)
+
+
+@pytest.mark.parametrize(
+    &quot;role&quot;,
+    [
+        case(&quot;Сообщение из группы → команда проигнорирована, профиль не создан&quot;, &quot;group&quot;),
+        case(&quot;Сообщение другого бота → команда проигнорирована, профиль не создан&quot;, &quot;bot&quot;),
+        case(&quot;Сообщение заблокированного пользователя → получен отказ, команда не выполнена&quot;, &quot;banned&quot;),
+        case(
+            &quot;Кнопку нажал заблокированный пользователь → получено уведомление, действие запрещено&quot;,
+            &quot;banned_cb&quot;,
+        ),
+        case(&quot;Заблокированный пользователь запросил справку → справка доступна&quot;, &quot;help&quot;),
+        case(&quot;Личное сообщение обычного пользователя → обработчик получает профиль и язык&quot;, &quot;ok&quot;),
+        case(&quot;Служебное событие без сообщения → передано дальше без обновления профиля&quot;, &quot;other&quot;),
+    ],
+)
+async def test_middleware_access(chat, role):
+    msg, cb, ctx, account = chat
+    msg.chat.type = &quot;group&quot; if role == &quot;group&quot; else &quot;private&quot;
+    msg.from_user.is_bot = role == &quot;bot&quot;
+    msg.text = &quot;/help@MyBot&quot; if role == &quot;help&quot; else &quot;stats&quot;
+    ctx.storage.touch_user.return_value = (
+        User(7, &quot;ru&quot;, 1, 9999999, None) if role.startswith(&quot;banned&quot;) or role == &quot;help&quot; else account
+    )
+    handler = AsyncMock()
+    event = {&quot;banned_cb&quot;: cb, &quot;other&quot;: object()}.get(role, msg)
+    data = {&quot;ctx&quot;: ctx}
+    await middleware.UserContextMiddleware()(handler, event, data)
+    assert handler.await_count == int(role in (&quot;ok&quot;, &quot;help&quot;, &quot;other&quot;))
+    assert msg.answer.await_count == int(role == &quot;banned&quot;)
+    assert cb.answer.await_count == int(role == &quot;banned_cb&quot;)
+    if role in (&quot;group&quot;, &quot;bot&quot;, &quot;other&quot;):
+        ctx.storage.touch_user.assert_not_awaited()
+    if role == &quot;ok&quot;:
+        assert data[&quot;user&quot;] is account and data[&quot;lang&quot;] == &quot;ru&quot;
+
+
+@pytest.fixture
+def handlers(chat):
+    router = admin.create_admin_router(42, chat[2].i18n)
+    return {h.callback.__name__[4:]: h.callback for h in router.message.handlers}
+
+
+@pytest.mark.parametrize(&quot;command&quot;, [&quot;ban&quot;, &quot;unban&quot;, &quot;ban_domain&quot;, &quot;unban_domain&quot;])
+async def test_admin_invalid_input(chat, handlers, command):
+    &quot;&quot;&quot;Команда /{command} без аргументов → показана подсказка, база не изменена&quot;&quot;&quot;
+    msg, _, ctx, _ = chat
+    await handlers[command](msg, SimpleNamespace(args=None), ctx, &quot;ru&quot;)
+    assert &quot;/&quot; + command in msg.answer.await_args.args[0]
+    assert not ctx.storage.method_calls
+
+
+@pytest.mark.parametrize(
+    &quot;command,arg&quot;,
+    [
+        case(&quot;/ban 13 2 → пользователь 13 заблокирован на 2 часа, его задание прервано&quot;, &quot;ban&quot;, &quot;13 2&quot;),
+        case(&quot;/ban 13 → бессрочная блокировка пользователя 13 и прерывание его задания&quot;, &quot;ban&quot;, &quot;13&quot;),
+        case(&quot;/unban 13 → вызвано снятие блокировки пользователя 13&quot;, &quot;unban&quot;, &quot;13&quot;),
+        case(
+            &quot;/ban_domain FILES.EXAMPLE → домен приведён к нижнему регистру, его задания прерваны&quot;,
+            &quot;ban_domain&quot;,
+            &quot;FILES.EXAMPLE&quot;,
+        ),
+        case(&quot;/unban_domain files.example → вызвано снятие запрета домена&quot;, &quot;unban_domain&quot;, &quot;files.example&quot;),
+    ],
+)
+async def test_admin_target_and_duration(chat, handlers, command, arg, monkeypatch):
+    msg, _, ctx, _ = chat
+    monkeypatch.setattr(admin, &quot;time&quot;, SimpleNamespace(time=lambda: 100))
+    await handlers[command](msg, SimpleNamespace(args=arg), ctx, &quot;ru&quot;)
+    if command == &quot;ban&quot;:
+        expiry = 7300 if &quot; &quot; in arg else admin.FOREVER
+        ctx.storage.ban_user.assert_awaited_once_with(13, expiry, &quot;owner&quot;)
+        ctx.jobs.block_user_job.assert_awaited_once_with(13)
+    elif command == &quot;unban&quot;:
+        ctx.storage.unban_user.assert_awaited_once_with(13)
+    elif command == &quot;ban_domain&quot;:
+        ctx.storage.ban_domain.assert_awaited_once_with(&quot;files.example&quot;, &quot;owner&quot;)
+        ctx.jobs.block_domain_jobs.assert_awaited_once_with(&quot;files.example&quot;)
+    else:
+        ctx.storage.unban_domain.assert_awaited_once_with(&quot;files.example&quot;)
+    msg.answer.assert_awaited_once()
+
+
+async def test_admin_report_excludes_rejections_from_success(chat, handlers):
+    &quot;&quot;&quot;2 отправки, 1 ошибка и 5 отказов → доля успеха 66,7%, отказы учтены отдельно&quot;&quot;&quot;
+    msg, _, ctx, _ = chat
+    ctx.storage.daily_downloads.return_value = [1, 0, 2, 0, 3, 1, 0]
+
+    async def summary(since):
+        return {
+            &quot;requests&quot;: 9,
+            &quot;users&quot;: 2,
+            &quot;done&quot;: 2,
+            &quot;failed&quot;: 1,
+            &quot;rejected&quot;: 5,
+            &quot;interrupted&quot;: 1,
+            &quot;albums&quot;: 0,
+            &quot;bytes_sent&quot;: 5000000,
+            &quot;audio_seconds&quot;: 240,
+            &quot;wait_s&quot;: 2.5,
+            &quot;processing_s&quot;: 12,
+            &quot;errors&quot;: [(&quot;E-FMT&quot;, 1)],
+            &quot;sources&quot;: [(&quot;direct&quot;, 5)],
+        }
+
+    ctx.storage.stats.side_effect = summary
+    await handlers[&quot;stats&quot;](msg, ctx, &quot;ru&quot;)
+    text = msg.answer.await_args.args[0]
+    assert text.count(&quot;66.7%&quot;) == 3 and &quot;1, 0, 2, 0, 3, 1, 0&quot; in text
+    assert &quot;E-FMT 1&quot; in text and &quot;direct 5&quot; in text and &quot;5.0 МБ&quot; in text
+
+@pytest.mark.parametrize(
+    &quot;mode,expected&quot;,
+    [
+        case(&quot;Обращение без текста → инструкция, контакт и предупреждение о передаче ID&quot;, &quot;empty&quot;, &quot;how&quot;),
+        case(&quot;Владелец не задан → обращение не отправлено&quot;, &quot;disabled&quot;, &quot;unavailable&quot;),
+        case(&quot;Обращение из 1501 символа → просьба сократить текст, сообщение не передано&quot;, &quot;long&quot;, &quot;long&quot;),
+        case(&quot;Повторное обращение менее чем через минуту → владелец не получает дубль&quot;, &quot;busy&quot;, &quot;wait&quot;),
+        case(&quot;Ошибка Telegram → пользователь видит причину недоставки и может повторить&quot;, &quot;error&quot;, &quot;failed&quot;),
+        case(&quot;Ровно 1500 символов в обращении → владелец получает весь текст&quot;, &quot;limit&quot;, &quot;sent&quot;),
+    ],
+)
+async def test_contact_owner(chat, mode, expected):
+    msg, _, ctx, account = chat
+    body = &quot;&quot; if mode == &quot;empty&quot; else &quot;x&quot; * (1501 if mode == &quot;long&quot; else 1500)
+    msg.text = &quot;/contact &quot; + body
+    ctx.storage.reserve_contact.return_value = mode != &quot;busy&quot;
+    if mode == &quot;disabled&quot;:
+        ctx.settings = Settings()
+    if mode == &quot;error&quot;:
+        msg.bot.send_message.side_effect = TelegramNetworkError(method=GetMe(), message=&quot;test&quot;)
+    await user.cmd_contact(msg, ctx, account, &quot;ru&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;contact.&quot; + expected)
+    if mode in (&quot;error&quot;, &quot;limit&quot;):
+        args = msg.bot.send_message.await_args.kwargs
+        assert args[&quot;chat_id&quot;] == 42 and args[&quot;text&quot;].endswith(body)
+        assert args[&quot;disable_web_page_preview&quot;] and args[&quot;parse_mode&quot;] is None
+    else:
+        msg.bot.send_message.assert_not_awaited()
+    ctx.jobs.reserve.assert_not_called()
+
+
+async def test_contact_deep_link(chat):
+    &quot;&quot;&quot;Ссылка из документов → показана инструкция, владельцу ничего не отправлено&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = &quot;/start contact&quot;
+    assert middleware._allowed_when_banned(ctx, msg.text)
+    assert not middleware._allowed_when_banned(ctx, &quot;/start&quot;)
+    await user.cmd_start(msg, ctx, account, &quot;en&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;en&quot;, &quot;contact.how&quot;)
+    msg.bot.send_message.assert_not_awaited()
+    assert &quot;https://terms.example&quot; in user.help_text(ctx, &quot;en&quot;)
+    assert &quot;https://privacy.example&quot; in user.help_text(ctx, &quot;en&quot;)
+
+async def test_complaint_requires_an_explicit_reply(chat):
+    &quot;&quot;&quot;Подача жалобы → текст передаётся только при явном ответе на запрос этого бота&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = &quot;Ссылка не работает&quot;
+    msg.bot.id = 42
+    assert not middleware.is_complaint_reply(msg, ctx)
+    msg.reply_to_message = SimpleNamespace(from_user=SimpleNamespace(id=42), text=ctx.i18n.t(&quot;ru&quot;, &quot;contact.prompt&quot;))
+    assert middleware.is_complaint_reply(msg, ctx)
+    await user.complaint_reply(msg, ctx, account, &quot;ru&quot;)
+    assert msg.bot.send_message.await_args.kwargs[&quot;text&quot;].endswith(msg.text)
+    for text in (&quot;/stats&quot;, &quot;🎵 Sources&quot;, &quot;Справка&quot;):
+        msg.text = text
+        assert not middleware.is_complaint_reply(msg, ctx)
+
+
+async def test_complaint_missing_text_or_owner(chat):
+    &quot;&quot;&quot;Нет текста → повторный запрос жалобы, нет владельца → понятное сообщение без пересылки&quot;&quot;&quot;
+    msg, _, ctx, account = chat
+    msg.text = None
+    await user.complaint_reply(msg, ctx, account, &quot;ru&quot;)
+    assert msg.answer.await_args_list[-2].args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;contact.text_only&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;contact.prompt&quot;)
+    ctx.settings = Settings()
+    await user.ask_complaint(msg, ctx, &quot;ru&quot;)
+    assert msg.answer.await_args.args[0] == ctx.i18n.t(&quot;ru&quot;, &quot;contact.unavailable&quot;)
+    msg.bot.send_message.assert_not_awaited()
+</code></pre></article></main></body></html>

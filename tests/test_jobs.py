@@ -20,9 +20,10 @@ from musicbot.sources.direct import DirectLinkAdapter
 from musicbot.storage import Storage
 from musicbot.tg import StatusMessage
 
-from .conftest import FakeResolver, allow_loopback, make_audio, needs_ffmpeg
+from .conftest import FakeResolver, allow_loopback, make_audio, make_image, needs_ffmpeg
+from tests.scenarios import case
 
-pytestmark = needs_ffmpeg
+pytestmark = [needs_ffmpeg, pytest.mark.integration]
 
 
 class FakeBot:
@@ -56,7 +57,7 @@ async def source(tmp_path_factory):
         return web.FileResponse(wav, headers={"Content-Type": "audio/wav"})
 
     async def slow(request):
-        """Отдаёт файл около 10 секунд, чтобы успеть его отменить."""
+        """Отдаёт файл около 10 секунд, чтобы проверить блокировку во время передачи."""
         resp = web.StreamResponse(headers={"Content-Type": "audio/wav"})
         await resp.prepare(request)
         for _ in range(100):
@@ -135,7 +136,7 @@ async def job_row(storage, job_id):
 
 
 async def test_wav_converted_and_sent(env, source):
-    """WAV link -> MP3 in the chat with name, artist, duration and caption; temp files removed."""
+    """Ссылка на WAV → отправлен MP3 с метаданными и подписью, временные файлы удалены"""
     factory, storage, bot = env
     manager = factory()
     job = await submit(manager, storage, bot, f"{source}/The%20Band%20-%20Song.wav")
@@ -151,6 +152,9 @@ async def test_wav_converted_and_sent(env, source):
     assert "Конвертирую в MP3…" in bot.edits
     status, code, size = await job_row(storage, job.id)
     assert (status, code) == ("done", None) and size == sent["size"]
+    history, total = await storage.download_history(job.user_id, 0, 8)
+    assert total == 1 and history[0].id == job.id
+    assert (history[0].artist, history[0].title) == ("The Band", "Song")
     assert not manager.job_dir(job).exists()
 
 
@@ -162,8 +166,60 @@ class AlbumAdapter(DirectLinkAdapter):
         raise TrackChoice("Best {hits}", [TrackOption(f"{url}/Band%20-%20{n}.wav", n, "Band", 65, "WAV", 11_466_000) for n in ("One", "Two")])
 
 
+@pytest.mark.parametrize(
+    "fallback",
+    [
+        case("MP3 подготовлен → перед отправкой остались результат и обложка", False),
+        case("Ошибка записи тегов → отправлен исходный MP3, незаконченная копия удалена", True),
+    ],
+)
+async def test_only_needed_files_remain_for_upload(env, tmp_path, monkeypatch, fallback):
+    """Upload keeps only the final audio and cover, including the original MP3 if retagging fails."""
+    factory, storage, bot = env
+    manager = factory()
+    name = "song.mp3" if fallback else "song.wav"
+    track = make_audio(tmp_path / name, seconds=1)
+    art = make_image(tmp_path / "art.png")
+    sent = []
+
+    class WithCover(DirectLinkAdapter):
+        """Добавляет к прямой ссылке тестовую обложку."""
+
+        async def resolve(self, url, http):
+            """Возвращает данные трека и адрес обложки."""
+            info = await super().resolve(url, http)
+            info.thumbnail_url = "https://public.test/art.png"
+            return info
+
+    async def download(url, dest, **kwargs):
+        """Копирует в каталог задачи локальный тестовый файл."""
+        return dest.write_bytes((art if str(url).endswith(".png") else track).read_bytes())
+
+    async def failed_tags(src, dst, tags, cover):
+        """Имитирует ошибку записи тегов в MP3."""
+        dst.write_bytes(b"unfinished")
+        raise BotError("E-CV-FAIL")
+
+    async def send(**kwargs):
+        """Запоминает файлы на диске в момент начала отправки."""
+        path = Path(kwargs["audio"].path)
+        sent.append((path.name, {p.name for p in path.parent.iterdir()}, path.read_bytes()))
+
+    monkeypatch.setattr(manager._http, "download", download)
+    monkeypatch.setattr(manager._media, "retag_mp3", failed_tags)
+    monkeypatch.setattr(bot, "send_audio", send)
+    job = await submit(manager, storage, bot, f"https://public.test/{name}", adapter=WithCover())
+    await wait_idle(manager)
+    assert (await job_row(storage, job.id))[0] == "done"
+    expected = "source" if fallback else "out.mp3"
+    assert sent[0][:2] == (expected, {expected, "cover.jpg"})
+    if fallback:
+        assert sent[0][2] == track.read_bytes()
+    assert not manager.job_dir(job).exists()
+
+
 async def test_album_is_offered_and_chosen_track_is_sent(env, source):
-    """Album link -> list of tracks with buttons -> the chosen track arrives as MP3."""
+    """Ссылка на альбом и выбор трека → отправлен именно выбранный MP3"""
     factory, storage, bot = env
     manager = factory()
     job = await submit(manager, storage, bot, f"{source}/album", adapter=AlbumAdapter())
@@ -185,7 +241,7 @@ async def test_album_is_offered_and_chosen_track_is_sent(env, source):
 
 
 async def test_too_long_recording(env, source):
-    """Recording longer than the limit is refused."""
+    """Запись длиннее допустимого времени конвертации → отказ по длительности (E-DUR-LONG)"""
     factory, storage, bot = env
     manager = factory(max_duration_min=0)
     job = await submit(manager, storage, bot, f"{source}/The%20Band%20-%20Song.wav")
@@ -196,7 +252,7 @@ async def test_too_long_recording(env, source):
 
 
 async def test_result_too_large(env, source):
-    """MP3 over 50 MB is refused and temp files are removed."""
+    """Готовый MP3 превысил лимит → отказ по размеру (E-SIZE-FILE), временные файлы удалены"""
     factory, storage, bot = env
     manager = factory(max_file_bytes=1000)
     job = await submit(manager, storage, bot, f"{source}/The%20Band%20-%20Song.wav")
@@ -206,8 +262,8 @@ async def test_result_too_large(env, source):
     assert not manager.job_dir(job).exists()
 
 
-async def test_cancel_during_download(env, source):
-    """Cancel during download stops the task and cleans up."""
+async def test_ban_during_download(env, source):
+    """Блокировка пользователя во время скачивания → задание остановлено, файлы очищены"""
     factory, storage, bot = env
     manager = factory()
     job = await submit(manager, storage, bot, f"{source}/slow.wav")
@@ -215,30 +271,60 @@ async def test_cancel_during_download(env, source):
         if manager.job_dir(job).joinpath("source").exists():
             break
         await asyncio.sleep(0.05)
-    assert await manager.cancel_user(1)
+    assert await manager.block_user_job(1)
     await wait_idle(manager)
-    assert bot.edits[-1] == "Задача отменена."
-    assert (await job_row(storage, job.id))[:2] == ("cancelled", None)
+    assert bot.edits[-1] == "Доступ к боту ограничен"
+    assert (await job_row(storage, job.id))[:2] == ("cancelled", "E-BANNED")
     assert not manager.job_dir(job).exists()
 
 
-async def test_ban_cancels_queued_job(env, source):
-    """Banning a user removes their task from the queue."""
+async def test_cover_runs_concurrently_and_is_stopped_before_cleanup(env, source, monkeypatch):
+    """Обложка загружается медленно → скачивание аудио идёт параллельно, при блокировке обе операции остановлены"""
+    factory, storage, bot = env
+    manager = factory()
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+
+    class WithCover(DirectLinkAdapter):
+        async def resolve(self, url, http):
+            info = await super().resolve(url, http)
+            info.thumbnail_url = f"{source}/cover"
+            return info
+
+    async def slow_cover(job, info, tmp):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            assert tmp.exists()
+            stopped.set()
+
+    monkeypatch.setattr(manager, "_fetch_cover", slow_cover)
+    job = await submit(manager, storage, bot, f"{source}/slow.wav", adapter=WithCover())
+    await asyncio.wait_for(started.wait(), 3)
+    await manager.block_user_job(1)
+    await wait_idle(manager)
+    assert stopped.is_set() and not manager.job_dir(job).exists()
+    assert (await job_row(storage, job.id))[0] == "cancelled"
+
+
+async def test_ban_removes_queued_job(env, source):
+    """Пользователя заблокировали во время ожидания → его задание снято с очереди"""
     factory, storage, bot = env
     manager = factory()
     first = await submit(manager, storage, bot, f"{source}/slow.wav", user_id=1)
     second = await submit(manager, storage, bot, f"{source}/The%20Band%20-%20Song.wav", user_id=2)
     assert manager.queued == 1
-    assert await manager.cancel_user(2, "E-BANNED")
+    assert await manager.block_user_job(2)
     assert manager.queued == 0 and not manager.is_busy(2)
     assert (await job_row(storage, second.id))[:2] == ("cancelled", "E-BANNED")
-    await manager.cancel_user(1)
+    await manager.block_user_job(1)
     await wait_idle(manager, 1)
     assert (await job_row(storage, first.id))[0] == "cancelled"
 
 
 async def test_one_active_job_per_user_and_queue_limit(env, source):
-    """One task per user at a time; a full queue answers 'busy'."""
+    """Одно место в очереди → повтор от занятого пользователя отклонён, переполнение даёт E-QUEUE-FULL"""
     factory, storage, bot = env
     manager = factory(queue_max=1)
     await submit(manager, storage, bot, f"{source}/slow.wav", user_id=1)
@@ -251,6 +337,63 @@ async def test_one_active_job_per_user_and_queue_limit(env, source):
     with pytest.raises(BotError) as err:
         manager.reserve(Job(user_id=3, chat_id=3, url=URL(source), adapter=DirectLinkAdapter(), lang="ru"))
     assert err.value.code == "E-QUEUE-FULL"
-    await manager.cancel_user(2)
-    await manager.cancel_user(1)
+    await manager.block_user_job(2)
+    await manager.block_user_job(1)
     await wait_idle(manager, 1)
+
+async def test_two_downloads_and_twenty_waiting(env, tmp_path, monkeypatch):
+    """Две активные задачи и 20 ожидающих → 21-я отклонена, обе активные получают MP3, медиапроцессы идут по одному"""
+    from musicbot import media
+
+    # Синхронизация в обработчике HTTP подтверждает перекрытие запросов независимо от скорости компьютера.
+    wav = make_audio(tmp_path / "test.wav", seconds=3, codec_args=("-ac", "2"))
+    first_request = asyncio.Event()
+    both = asyncio.Event()
+    resume = asyncio.Event()
+
+    async def pair(request):
+        if first_request.is_set():
+            both.set()
+        first_request.set()
+        await asyncio.wait_for(resume.wait(), 15)
+        return web.FileResponse(wav, headers={"Content-Type": "audio/wav"})
+
+    running = peak = calls = 0
+    original = media.run_tool
+
+    async def monitor(*args, **kwargs):
+        nonlocal running, peak, calls
+        running += 1
+        peak = max(peak, running)
+        calls += 1
+        try:
+            return await original(*args, **kwargs)
+        finally:
+            running -= 1
+
+    monkeypatch.setattr(media, "run_tool", monitor)
+    app = web.Application()
+    app.router.add_get("/test.wav", pair)
+    async with TestServer(app, host="127.0.0.1") as server:
+        url = f"http://public.test:{server.port}/test.wav"
+        factory, storage, bot = env
+        q = factory(workers=2, queue_max=20)
+        jobs = [await submit(q, storage, bot, url, user_id=uid) for uid in (1, 2)]
+        await asyncio.wait_for(both.wait(), 10)
+        pending = [Job(uid, uid, URL(url), DirectLinkAdapter(), "ru") for uid in range(3, 24)]
+        try:
+            assert [q.reserve(j) for j in pending[:20]] == list(range(1, 21))
+            with pytest.raises(BotError) as rejected:
+                q.reserve(pending[20])
+            assert rejected.value.code == "E-QUEUE-FULL"
+            assert q.running == 2 and q.queued == 20 and not q.is_busy(23)
+        finally:
+            for j in pending:
+                q.release(j)
+            resume.set()
+        await asyncio.gather(wait_idle(q, 1), wait_idle(q, 2))
+        assert peak == 1 and calls == 4
+        assert len(bot.audio) == 2 and {m["chat_id"] for m in bot.audio} == {1, 2}
+        for job in jobs:
+            assert (await job_row(storage, job.id))[0] == "done"
+            assert not q.job_dir(job).exists()

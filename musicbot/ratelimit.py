@@ -33,7 +33,7 @@ class RateLimiter:
         for window, limit in ((MINUTE, self._settings.rate_per_min), (DAY, self._settings.rate_per_day)):
             count, oldest = await self._storage.rate_window(user_id, "request", now - window)
             if count >= limit:
-                wait = max(1, math.ceil((oldest or now) + window - now))
+                wait = max(1, math.ceil((oldest if oldest is not None else now) + window - now))
                 raise BotError("E-RATE", f"{count} requests in {window:.0f}s", seconds=wait)
         await self._storage.add_rate_event(user_id, "request")
 

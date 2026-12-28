@@ -1,0 +1,808 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusicBot · Проверка готовности к защите</title>
+<style>
+:root{--ink:#172c41;--muted:#4c6477;--accent:#086059;--line:#dbe5e6;--paper:#fff;--bg:#f2f5f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+header{background:#112e40;color:#fff;padding:32px 0 34px}
+.wrap,main{width:min(1150px,94%);margin:auto}
+.label{font-size:12px;font-weight:700;letter-spacing:2px;color:#97e5d8}
+.title{font-size:clamp(28px,4vw,46px);margin:9px 0 22px;letter-spacing:-1px;font-weight:650;line-height:1.15}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.cards div{border-top:1px solid #507080;padding-top:12px;color:#c6d7de;font-size:14px}
+.cards strong{display:block;font-size:clamp(23px,3vw,32px);color:white;line-height:1.35;font-variant-numeric:tabular-nums}
+.cards .warn{color:#ffd69e}
+nav{background:white;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:25px;overflow:auto;white-space:nowrap;align-items:center}
+nav a{display:block;color:var(--ink);padding:16px 1px;font-size:14px;font-weight:600;text-decoration:none}
+nav a:hover{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+a{color:#006158;text-underline-offset:3px;text-decoration-color:#8cb7b6}
+a:hover{color:#b13b00}
+section{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(15px,4vw,44px);margin:23px auto;scroll-margin-top:72px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.4px;scroll-margin-top:80px}
+h1{margin:0 0 18px;font-size:clamp(25px,3vw,33px)}
+h2{font-size:23px;margin:36px 0 13px}
+p,li{overflow-wrap:anywhere}li{padding-left:4px;margin-bottom:10px}li::marker{color:var(--accent);font-weight:700}ol,ul{padding-left:24px}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:9px;margin:17px 0 23px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 14px;vertical-align:top;min-width:112px;overflow-wrap:anywhere}
+th{background:#e8f1f1;color:#154743;font-weight:650}
+td{border-top:1px solid var(--line)}tr:nth-child(even){background:#f9fbfc}tr:hover{background:#f1f6f6}
+td:first-child{font-weight:600}
+#overview td:first-child,#checks td:first-child,#demo td:first-child{width:21%}
+#checks td:nth-child(2){width:32%}
+#metrics table{min-width:900px;font-size:14px}
+#metrics td,#metrics th{min-width:78px;text-align:right}
+#metrics td:first-child,#metrics th:first-child{width:24%;text-align:left}
+#metrics td.below{color:#973d17;background:#fff6ef}
+#demo td:last-child{width:15%}
+#demo tr:has(td:nth-child(4)) td:nth-child(2){width:31%}
+code,pre{font-family:Consolas,monospace;font-size:.92em}code{background:#eff3f5;border-radius:3px;padding:1px 3px}pre{background:#112e40;color:#f3f8fa;overflow:auto;border-radius:7px;padding:17px}pre code{background:transparent}
+summary{cursor:pointer;color:var(--accent);font-weight:600}details{padding:15px;background:#f3f7f8;border-radius:9px}
+.guides{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+figure{text-align:center;margin:12px 0;max-width:100%}img{max-width:100%;height:auto}figcaption{font-size:14px;color:var(--muted)}
+footer{color:var(--muted);font-size:14px;padding:0 0 24px}
+@media(max-width:780px){.cards{grid-template-columns:1fr 1fr;gap:16px}.cards div{font-size:13px}nav .wrap{gap:17px}table{min-width:660px}body{font-size:15px}header{padding:20px 0}}
+@page{size:A4;margin:14mm}
+@media print{body{background:white;font-size:10pt;color:#111}header,nav,footer,details,section>h1+p:has(a[href^="#"]){display:none}main{width:100%}section{margin:0;border:none;padding:0;break-before:page}section:first-child{break-before:auto}.scroll{overflow:visible;border:none}h1{font-size:20pt}h2,h3{font-size:14pt;break-after:avoid}table,#metrics table{min-width:0;font-size:8.6pt}td,th,#metrics td,#metrics th{min-width:0;padding:5px 6px}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#111;background:#f1f1f1}a{text-decoration:none;color:#184b52}}
+</style></head><body>
+<header><div class="wrap"><div class="label">MUSICBOT &nbsp; / &nbsp; АУДИТ &nbsp; / &nbsp; 22.12.2026</div>
+<div class="title">Что готово к защите</div>
+<div class="cards">
+<div><strong>178 / 178</strong>штатных проверок прошли</div>
+<div><strong class="warn">51,92%</strong>строк в модульной выборке</div>
+<div><strong class="warn">87,21%</strong>строк за весь штатный прогон</div>
+<div><strong>23 / 25</strong>дополнительных проверок прошли</div>
+</div></div></header>
+<nav><div class="wrap"><a href="#overview">Итог</a><a href="#overview-section-2">Ошибка таймера</a><a href="#overview-section-4">Руководства</a><a href="#checks">16 сценариев SRS</a><a href="#metrics">Покрытие</a><a href="#demo">План показа</a><a href="#overview-section-6">Как повторить</a></div></nav><main><section id="overview"><h1 id="overview-musicbot">Готовность MusicBot к защите</h1>
+<p><strong>Итог на 22 декабря 2026 года — требования выполнены частично.</strong> У бота есть рабочие локальные сценарии, однако порог модульного покрытия не достигнут. Спецификации содержат неразрешённые конфликты. Успешный запуск из чистой копии и итоговая приёмка в Telegram документально не подтверждены.</p>
+<p><a href="#checks">Матрица TC-01…16</a> · <a href="#metrics">Покрытие по файлам</a> · <a href="#demo">Проект демонстрации</a> · <a href="probes.py">Дополнительные тесты</a></p>
+<h2 id="overview-section">Что можно предъявить</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Пункт защиты</th>
+<th>Оценка</th>
+<th>Доказательства и пробелы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Итоговые StRS и SRS</td>
+<td>Не готово</td>
+<td>Обе спецификации существуют. В обеих видны маркеры конфликта Git и разные версии документа.</td>
+</tr>
+<tr>
+<td>2. Приложение и показ по StRS</td>
+<td>Частично</td>
+<td>Обнаружен запущенный процесс MusicBot. Сценарии локально воспроизводятся. В StRS есть критерии AC-1…8, но нет раздела с последовательностью итогового показа и его результатами.</td>
+</tr>
+<tr>
+<td>3. Документы двух ролей</td>
+<td>Частично</td>
+<td>Есть два иллюстрированных PDF и инструкция в README. Воспроизводимая установка с нуля, справочник всех настроек и проверка двух требований к руководствам отсутствуют.</td>
+</tr>
+<tr>
+<td>4. Модульные 90% и интеграция</td>
+<td>Порог не достигнут</td>
+<td>Весь штатный набор даёт 87,21% строк. Отдельная модульная выборка даёт 51,92%. Есть интеграционные проверки очереди, SQLite, локального HTTP, FFmpeg и диспетчера.</td>
+</tr>
+<tr>
+<td>5. Содержание и обоснование тестов</td>
+<td>Частично</td>
+<td>Есть проверки успешных и ошибочных исходов. Некоторые тесты пропускают границу или проверяют внутренний метод без команды пользователя. Две дополнительные проверки обнаружили одно расхождение.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Проверена текущая рабочая папка с локальными изменениями поверх <code>af485fb</code>. При проверке код бота, настройки, штатные тесты и исходные требования не менялись. Процесс бота не останавливался. Внешние сообщения и запросы к реальным каталогам музыки в рамках тестов не отправлялись.</p>
+<h2 id="overview-section-1">Результаты запусков</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Прогон</th>
+<th style="text-align: right;">Прошло</th>
+<th style="text-align: right;">Строки</th>
+<th style="text-align: right;">Ветви</th>
+<th style="text-align: right;">Модули с ≥ 90% строк</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="pytest.xml">Штатные тесты</a></td>
+<td style="text-align: right;">178 из 178</td>
+<td style="text-align: right;">1 930 / 2 213 · 87,21%</td>
+<td style="text-align: right;">398 / 538 · 73,98%</td>
+<td style="text-align: right;">19 из 27</td>
+</tr>
+<tr>
+<td><a href="pytest-modules.xml">Модульная выборка</a></td>
+<td style="text-align: right;">100 из 100</td>
+<td style="text-align: right;">1 149 / 2 213 · 51,92%</td>
+<td style="text-align: right;">189 / 538 · 35,13%</td>
+<td style="text-align: right;">9 из 27</td>
+</tr>
+<tr>
+<td><a href="probes.xml">Дополнительная диагностика</a></td>
+<td style="text-align: right;">23 из 25</td>
+<td style="text-align: right;">Отдельный запуск</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Как читать цифры.</strong> В двух штатных прогонах нет пропусков. Параметризованные случаи считаются по отдельности. Сто проверок входят в 178. В проекте нет маркировки уровней тестирования, поэтому для оценки я <a href="modules.txt">отобрал случаи</a> без реального FFmpeg, SQLite, локального HTTP-сервера и запуска диспетчера. Допускаются временные файлы, подмены зависимостей и фиктивные ответы источников. Другой принцип классификации может изменить оценку 51,92%. Даже объединение всех штатных проверок даёт меньше требуемых 90%.</p>
+<p>Измерены все Python-файлы <code>musicbot</code>. В расчёт строк попадают также выполненные при импорте объявления. HTML coverage.py с включёнными ветвями показывает сводную метрику 84,62% с округлением до 85%. Для порога по строкам взяты отдельные счётчики JSON. Результаты повторного измерения совпали.</p>
+<p><strong>Восемь модулей ниже 90% даже во всём наборе</strong> — <code>handlers/admin.py</code> 53,95%, <code>__main__.py</code> 61,90%, <code>app.py</code> 62,88%, <code>tg.py</code> 75,00%, <code>media.py</code> 83,20%, <code>jobs.py</code> 84,46%, <code>handlers/middleware.py</code> 84,62% и <code>config.py</code> 87,07%. Для той же версии кода не хватает 62 исполненных строк по всему набору или 127 при расчёте по каждому модулю. Для модульной выборки соответствующий дефицит — 843 или 874 строки.</p>
+<p>В StRS, раздел 2.3, показатель 90% относится к доле доставленных корректных запросов. В SRS требование SR-NF-13 описывает автотесты ключевых модулей без численного порога. В <a href="../../pyproject.toml">pyproject.toml</a> нет автоматической проверки покрытия. Для защиты следует закрепить, применяют ли 90% к сумме строк модульного запуска или к каждому файлу. Сейчас ни один вариант не выполнен.</p>
+<h2 id="overview-section-2">Дефект, который штатные тесты пропустили</h2>
+<p><strong>После ожидания ровно указанного времени возможен повторный отказ.</strong> У <a href="../../musicbot/ratelimit.py">ratelimit.py</a> в штатном прогоне покрыто 100% строк и ветвей. Это удачный пример для объяснения разницы между исполнением кода и проверкой его смысла.</p>
+<ol>
+<li>В тесте с управляемыми часами заполнить лимит 5 запросов за минуту либо 50 за сутки. Суточные запросы распределены с интервалом 600 с.</li>
+<li>За 2 с до освобождения первого места получить <code>E-RATE</code>. Бот предлагает подождать 2 с.</li>
+<li>Проверить три независимых повтора. За секунду до указанного времени получен ожидаемый отказ. Ровно через 2 с снова получен <code>E-RATE</code> в обоих режимах. Ещё через секунду запрос проходит.</li>
+</ol>
+<p><a href="../../musicbot/storage.py#L213">Запрос к базе</a> учитывает запись с <code>ts &gt;= since</code>. <a href="../../musicbot/ratelimit.py#L33">Расчёт паузы</a> приводит пользователя как раз к моменту равенства. <a href="../../tests/test_storage_limits.py#L34">Штатный минутный тест</a> при указанном ожидании 55 с сдвигает время на 56 с. Суточный проверяет уменьшенный лимит и сдвигает время далеко за границу.</p>
+<p>SR-LIM-02 не определяет включение левого края окна. Ожидание в <a href="probes.py#L40">проверке</a> следует формулировке пользовательского сообщения. Нужно зафиксировать правило, согласовать запрос и подсказку, затем перенести все шесть пограничных случаев в штатные тесты. Условия воспроизведения точные, на реальном устройстве задержка сети может скрыть расхождение.</p>
+<h2 id="overview-section-3">Спецификации и соответствие реализации</h2>
+<ul>
+<li>В <a href="../../StRS.md#L3">StRS.md</a> конфликт на строках 3–7 и 253–279. В заголовке остались 0.7 с пометкой «черновик» и 0.3. В <a href="../../SRS.md#L393">SRS.md</a> конфликт на строках 393–411. Заголовок указывает 0.3, история доходит до 0.11. После раздела 11 идёт 13, часть ссылок на решения ведёт в таблицу прослеживаемости.</li>
+<li>В StRS раздел 4.2 описывает использование, раздел 10 перечисляет AC-1…8, а раздел 11 содержит фрагмент матрицы. <a href="../../SRS.md#L347">Раздел 10 SRS</a> содержит TC-01…16 с описаниями вместо конкретных тестовых ссылок. Для истории STR-F-17 / SR-UI-06, статистики и оповещений нужны свои приёмочные сценарии. Предложенный <a href="#demo">протокол</a> пока не входит в оригинал StRS.</li>
+<li><strong>SR-IN-03.</strong> <a href="../../musicbot/locales/ru.toml#L150">Подсказка без URL</a> отсылает к источникам, но не приводит требуемый пример. Автотест сравнивает ответ со строкой из того же каталога переводов, поэтому пропуск примера проходит незамеченным.</li>
+<li><strong>SR-SND-03/04.</strong> SRS перечисляет все стадии и одновременно ограничивает частоту правок. <a href="../../musicbot/tg.py#L86">Отправитель статусов</a> объединяет быстрые изменения. <a href="../../tests/test_jobs.py#L115">Тест очереди</a> задаёт нулевую паузу. Требуется определить обязательные видимые стадии и проверить рабочий интервал 3 с.</li>
+<li><strong>SR-DL-04 и SR-DAT-03.</strong> <a href="../../musicbot/app.py#L172">При старте</a> удаляются все неактивные каталоги, тогда как в SRS указан возраст свыше часа. Для логов задано число резервных файлов. Оно само по себе не гарантирует предельный возраст в 30 дней. Проверка истории и тест удаления строк БД не доказывают срок жизни файлов журнала.</li>
+<li><strong>STR-S-03.</strong> Отдельные рабочие каталоги и запуск FFmpeg отдельным процессом видны в коде. Требование об изолированной среде нуждается в проверяемом определении и подтверждении на стенде.</li>
+<li><strong>AC-7 и SR-DAT-06.</strong> В проверенной конфигурации пусты <code>owner_contact</code>, <code>terms_url</code>, <code>privacy_url</code>. Текст условий помечен как черновик. Пользовательский путь к опубликованным материалам и контакту не подтверждён.</li>
+<li><strong>AC-8.</strong> Присутствие процесса и запись о запуске polling подтверждают запуск. Отдельного протокола времени отклика до 2 с, медианы доставки до 30 с при условиях SR-NF-02, доступности и успешных доставок нет. Не проверена совместимость всех четырёх клиентов по SR-NF-15.</li>
+</ul>
+<h2 id="overview-section-4">Руководства</h2>
+<p><strong>Администратор.</strong> <a href="../../README.md#L7">README</a> описывает Windows, FFmpeg, запуск, автозапуск, команды, статистику и уведомления. Установка прерывается на ссылках на отсутствующие <code>requirements-dev.txt</code> и <code>.env.example</code>. В <code>pyproject.toml</code> зависимости не перечислены. Следует восстановить файлы установки, проверить путь на чистом компьютере и включить в инструкцию проверку запуска, типовые сбои, резервное копирование, восстановление и обработку обращений.</p>
+<p>В <a href="../../musicbot/config.py#L35">Settings</a> 27 полей. В <a href="../../SRS.md#L323">таблице SRS</a> описаны 17. Не хватает <code>violations_per_hour</code>, <code>auto_ban_minutes</code>, <code>connect_timeout_s</code>, <code>download_retries</code>, <code>data_dir</code>, <code>ffmpeg_path</code>, <code>ffprobe_path</code>, <code>terms_url</code>, <code>privacy_url</code> и <code>log_level</code>. Администратору нужны формат, единицы, значения по умолчанию, диапазон, приоритет и пример для каждого параметра.</p>
+<p><strong>Пользователь.</strong> <a href="../pdf/MusicBot_User_Guide_RU.pdf">Русское руководство</a> и <a href="../pdf/MusicBot_User_Guide_EN.pdf">английское руководство</a> по четыре страницы содержат иллюстрации, начало работы, источники, получение трека, альбомы, историю, повтор, ограничения и помощь при ошибках. На странице 3 русского PDF «История» внизу. В английском PDF и в <a href="../../musicbot/keyboards.py#L15">текущей клавиатуре</a> она в первой строке. Синхронизировать изображение и проверить по шагам обе локализации. Два предложенных требования STR-DOC-01/02 и способы их проверки приведены в проекте демонстрации.</p>
+<details><summary>Сравнить третью страницу руководств</summary>
+<div class="guides">
+<figure><img src="audit-ru-page3.png" alt="Русское меню с историей внизу"><figcaption>RU · История внизу</figcaption></figure>
+<figure><img src="audit-en-page3.png" alt="Английское меню с историей вверху"><figcaption>EN · Порядок совпадает с кодом</figcaption></figure>
+</div></details>
+<h2 id="overview-section-5">Приоритеты перед защитой</h2>
+<ol>
+<li>Разрешить конфликты документов, согласовать версии, определить метрику покрытия, добавить раздел показа и два требования к руководствам. Устранить препятствия чистой установке и показу AC-7.</li>
+<li>Исправить повторный отказ по таймеру, проверить подсказки, уведомления и отмену по настоящим командам. Перенести диагностику в штатные тесты после согласования границ. Убрать безусловный вывод о соответствии спецификации из <a href="../../tests/conftest.py#L137">сводки pytest</a>.</li>
+<li>Разметить уровни тестов, добавить изолированные проверки обработчиков, очереди, сети, SQLite через подмену клиента, старта и остановки. Сохранить интеграционные тесты с реальными SQLite и FFmpeg. Ввести отдельный контроль покрытия строк.</li>
+<li>Провести демонстрацию по протоколу, приложить замеры, снимки и журнал отклонений. Только после проверки фактических результатов можно принять решение по AC-1…8.</li>
+</ol>
+<h2 id="overview-section-6">Повторная проверка</h2>
+<p>Из корня проекта в PowerShell с подготовленным окружением Python 3.10, установленными зависимостями тестов и доступными FFmpeg и ffprobe. Для измерения использован coverage.py 7.16.2 из <code>data/audit-tools</code>. На другом стенде его можно установить в тестовое окружение. Команда измерения перезаписывает XML, JSON и отчёты покрытия. Основной текст аудита фиксирует результаты на указанную дату.</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -X utf8 output\audit\measure.py --check
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q --tb=short output\audit\probes.py --junitxml=output\audit\probes.xml
+</code></pre>
+<p><a href="measure.py">Скрипт измерения</a> с <code>--check</code> возвращает код 1, если хотя бы один непустой модуль ниже 90% в выделенной выборке. Параметр <code>--report-only</code> позволяет пересчитать таблицу по готовым файлам. Вторая команда возвращает код 1 из-за двух воспроизводимых случаев <code>test_promised_wait</code>. Дополнительные проверки находятся вне каталога <code>tests</code> и не влияют на исходные проценты.</p>
+</section>
+<section id="checks"><h1 id="checks-section">Что на самом деле проверяют тесты</h1>
+<p><a href="#overview">Аудит</a> · <a href="../../SRS.md#L347">Требования SRS, раздел 10</a> · <a href="probes.py">Код дополнительной диагностики</a></p>
+<h2 id="checks-srs">Матрица 16 сценариев SRS</h2>
+<p>В среднем столбце указаны <strong>штатные</strong> тесты. В последнем выделены дополнительные проверки аудита и оставшиеся ограничения. «Локально» означает, что соответствующий результат наблюдался в тестовом окружении. Внешний Telegram в нём заменён записывающим вызовы объектом.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>TC и цель</th>
+<th>Штатное доказательство</th>
+<th>Что подтверждено и что осталось</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01 · Один трек Internet Archive</td>
+<td><a href="../../tests/test_archive_org.py#L98">Адаптер, строка 98</a> определяет URL MP3-копии, название, исполнителя и лицензию из фиктивных метаданных</td>
+<td>Частично. Пример с FLAC и производным MP3 отличается от страницы с единственным MP3. Подпись и получение конкретного трека в Telegram отдельно не проверены.</td>
+</tr>
+<tr>
+<td>02 · Альбом и выбор</td>
+<td><a href="../../tests/test_archive_org.py#L126">Адаптер</a>, <a href="../../tests/test_ui.py#L420">кнопки</a>, <a href="../../tests/test_jobs.py#L214">очередь</a></td>
+<td>Частично. Проверены порядок и листание, выбранная ссылка, отдельная отправка. В тесте очереди используется искусственный альбом, URL второго трека передаётся вручную. Нужна непрерывная цепочка от страницы до выбранного файла.</td>
+</tr>
+<tr>
+<td>03 · FLAC → MP3</td>
+<td><a href="../../tests/test_media.py#L92">Конвертер</a> проверяет формат. <a href="../../tests/test_jobs.py#L137">Очередь</a> работает с WAV</td>
+<td>Дополнительно <code>test_flac_delivery_and_repeat</code> прошёл. Диспетчер, очередь, FFmpeg, ffprobe и история работали вместе. Загрузка файла и Telegram заменены тестовыми объектами.</td>
+</tr>
+<tr>
+<td>04 · Итог свыше 50 МБ</td>
+<td><a href="../../tests/test_jobs.py#L247">test_result_too_large</a> проверяет отказ, статус и очистку при лимите 1 000 байт</td>
+<td>Дополнительно проверены 49 999 999, 50 000 000 и 50 000 001 байт с подменённым кодером. Отправка разрешена в первых двух случаях, в третьем зафиксирован <code>E-SIZE-FILE</code>.</td>
+</tr>
+<tr>
+<td>05 · Неподдерживаемый сервис</td>
+<td><a href="../../tests/test_urlcheck.py#L106">Классификатор</a> и <a href="../../tests/test_ui.py#L318">ответ пользователю</a></td>
+<td>Локально проверен <code>E-SRC-PROTECTED</code> для Spotify, Яндекс Музыки и YouTube. Для Spotify проверены текст и сохранение меню.</td>
+</tr>
+<tr>
+<td>06 · Внутренние адреса</td>
+<td><a href="../../tests/test_urlcheck.py#L60">Синтаксис URL</a> и <a href="../../tests/test_net.py#L148">переходы</a></td>
+<td>Локально проверены прямые адреса, локальные имена, IPv4/IPv6, перенаправление на внутреннюю сеть и адрес метаданных. Проверяется конкретный код отказа.</td>
+</tr>
+<tr>
+<td>07 · Вместо аудио пришёл другой файл</td>
+<td><a href="../../tests/test_net.py#L130">HTTP</a> и <a href="../../tests/test_media.py#L124">ffprobe</a></td>
+<td>HTML с расширением MP3 отвергается с <code>E-FMT</code>. Для изображения ожидается общий BotError. Для ZIP нужен отдельный пример с проверкой кода и очистки.</td>
+</tr>
+<tr>
+<td>08 · Шестой запрос за минуту</td>
+<td><a href="../../tests/test_storage_limits.py#L34">Ограничитель и SQLite</a> проверяют пять разрешений и отказ</td>
+<td>Правило шестого запроса работает. Дополнительный <code>test_promised_wait</code> выявил повторный отказ ровно на 60-й и 86 400-й секунде. Прямой вызов ограничителя не проверяет порядок обработки занятой задачи в чате.</td>
+</tr>
+<tr>
+<td>09 · Отмена активной загрузки</td>
+<td><a href="../../tests/test_jobs.py#L258">Очередь</a> вызывает <code>cancel_user</code> напрямую. <a href="../../tests/test_ui.py#L218">Проверка команды</a> выполняется без активной задачи</td>
+<td>Дополнительно оба варианта <code>test_cancel_from_chat</code> прошли. Команда и актуальная кнопка останавливают загрузку, файл удалён, отправки нет. Чужая и устаревшая кнопки не мешают. Нужна проверка отмены во время реальной конвертации.</td>
+</tr>
+<tr>
+<td>10 · Превышение 34 минут</td>
+<td><a href="../../tests/test_jobs.py#L236">test_too_long_recording</a> задаёт лимит 0 мин для короткого WAV</td>
+<td>Дополнительно проверены 2 039, 2 040 и 2 041 с. В последнем случае <code>E-DUR-LONG</code> без запуска кодера. Длительность подменена. Отдельно нужен длинный MP3 в пределах лимита размера.</td>
+</tr>
+<tr>
+<td>11 · Перезапуск</td>
+<td><a href="../../tests/test_storage_limits.py#L83">База данных</a> проверяет извлечение прерванной задачи и статистику. <a href="../../tests/test_instance.py">Запуск</a> проверяет восстановление</td>
+<td>Дополнительно <code>test_restart_notice_once</code> подтвердил ровно один вызов отправки затронутому пользователю. Остаётся показ реального перезапуска с активной задачей.</td>
+</tr>
+<tr>
+<td>12 · Блокировка при ожидании</td>
+<td><a href="../../tests/test_jobs.py#L304">test_ban_cancels_queued_job</a> вручную вызывает отмену с <code>E-BANNED</code></td>
+<td>Дополнительно <code>test_admin_commands_and_queue</code> проверил через диспетчер команды владельца для пользователя и домена, отмену ожидающей задачи, новый отказ и снятие запрета.</td>
+</tr>
+<tr>
+<td>13 · Текст без ссылки</td>
+<td><a href="../../tests/test_ui.py#L511">test_old_search_button_and_title_refresh_keyboard_without_network</a> сверяет каталог ошибок, отсутствие задания и запроса к каталогу</td>
+<td>Возвращается штатная подсказка. SR-IN-03 требует пример, которого в тексте нет. Добавить независимую проверку содержимого.</td>
+</tr>
+<tr>
+<td>14 · Устаревшее удаление данных</td>
+<td><a href="../../tests/test_ui.py#L264">test_data_deletion_is_not_offered</a> отправляет старую кнопку и команду</td>
+<td>Обе отклонены, отметка согласия сохранена. Для проверки всех данных до вызовов создать историю, затем проверить сохранность записей и языка.</td>
+</tr>
+<tr>
+<td>15 · Согласие на первом входе</td>
+<td><a href="../../tests/test_ui.py#L164">Первое сообщение и принятие</a> проверяют приветствие, клавиатуру и подтверждение</td>
+<td>Дополнительная проверка отправляет настоящую по синтаксису ссылку до согласия и после него. До согласия отсутствуют загрузка и активное задание, после повторной отправки получен MP3 локально.</td>
+</tr>
+<tr>
+<td>16 · Чужая административная команда</td>
+<td><a href="../../tests/test_ui.py#L542">Интерфейс статистики</a> проверяет <code>/stats</code> и кнопку обычного пользователя</td>
+<td>Дополнительно проверено отсутствие эффекта от чужих <code>/ban</code> и <code>/ban_domain</code>. Добавить запрет чужих <code>/unban</code> и <code>/unban_domain</code> при действующей блокировке.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="checks-section-1">Норма, граница и отказ</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Что проверяем</th>
+<th>Обычный случай</th>
+<th>Перед границей и на ней</th>
+<th>Сразу за границей</th>
+<th>Явно некорректный случай</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Длина URL</td>
+<td>Допустимый HTTPS</td>
+<td>2 047 и 2 048 символов приняты</td>
+<td>2 049 отклонены</td>
+<td>Недопустимая схема, localhost, закрытый адрес</td>
+</tr>
+<tr>
+<td>Длительность конвертации</td>
+<td>Реальный короткий FLAC</td>
+<td>2 039 и 2 040 с разрешены</td>
+<td>2 041 с отклонена</td>
+<td>HTML отвергается на проверке формата</td>
+</tr>
+<tr>
+<td>Итоговый размер</td>
+<td>Небольшой MP3</td>
+<td>49 999 999 и 50 000 000 байт разрешены</td>
+<td>50 000 001 байт отклонён</td>
+<td>Файл существенно больше тестового лимита в 1 000 байт</td>
+</tr>
+<tr>
+<td>История</td>
+<td>Собственный успешный трек</td>
+<td>За секунду до 30 дней и ровно в 30 дней запись видна</td>
+<td>Ещё через секунду нет записи и ссылки</td>
+<td>Чужая, неуспешная или повреждённая запись не приводит к загрузке</td>
+</tr>
+<tr>
+<td>Снятие ограничения</td>
+<td>Свободная квота</td>
+<td>За секунду до срока отказ верен. Ровно в срок повторный отказ расходится с подсказкой</td>
+<td>Через дополнительную секунду доступ восстановлен</td>
+<td>Повторные нарушения проверяются с уменьшенным порогом автоблокировки</td>
+</tr>
+<tr>
+<td>Очередь</td>
+<td>Место свободно</td>
+<td>При тестовом лимите 1 первая ожидающая задача занимает место</td>
+<td>Следующий получает <code>E-QUEUE-FULL</code></td>
+<td>Второе задание того же пользователя получает <code>E-BUSY</code>. Значения 19/20/21 ещё не проверены</td>
+</tr>
+</tbody>
+</table></div>
+<p>Точное ограничение размера проверялось по размеру временного файла, созданного через <code>truncate</code>. Длительность задавалась через результат подменённого ffprobe. Эти проверки изолируют сравнение порога. Они не подтверждают качество получасовой записи, пропускную способность сети или принятие файла Telegram. Реальную обработку коротких записей проверяют отдельные запуски FFmpeg.</p>
+<h2 id="checks-section-2">Какие тесты показать и зачем</h2>
+<ol>
+<li><strong>Успешное получение и повтор.</strong> В <a href="probes.py">дополнительном наборе</a> открыть <code>test_flac_delivery_and_repeat</code>. До принятия условий запрос не выполняется. Затем из двух ссылок берётся первая. Проверяются адресат, формат, длительность, исполнитель, название, кнопка истории и повторное получение из источника. Два выходных файла совпадают по байтам, оба временных файла удалены.</li>
+<li><strong>Отмена и ограничение доступа.</strong> Показать <code>test_cancel_from_chat</code> и <code>test_admin_commands_and_queue</code>. Они проверяют состояние задания, отсутствие отправки после отмены или невозможность повторного запуска при блокировке. Одного текста «Отменено» для этого недостаточно.</li>
+<li><strong>Сохранение аудиопотока.</strong> <a href="../../tests/test_media.py#L103">test_retag_mp3_with_cover</a> сравнивает аудиопакеты исходного MP3 и результата с тегами. <a href="../../tests/test_media.py#L53">test_audio_matches_default_threading</a> сравнивает результат конвертации с эталонным запуском FFmpeg 192 кбит/с. Совпадение для образца подтверждает сохранение результата при оптимизации. Преобразование FLAC в MP3 остаётся с потерями.</li>
+<li><strong>Сбои и повторные попытки.</strong> <a href="../../tests/test_net.py#L185">HTTP-тесты</a> различают 5xx и 404. В <code>test_telegram_backoff</code> подменённые ответы Telegram проверяют паузу 7 с после 429 и последующие паузы 1, 2 и 4 с до прекращения повторов. <a href="../../tests/test_alerts_icons.py#L16">Тест оповещений</a> проверяет получателя, длительность простоя и отсутствие дубля после восстановления.</li>
+<li><strong>История и статистика.</strong> <a href="../../tests/test_ui.py#L358">Перелистывание истории</a> сохраняет выбранный трек при добавлении новой записи. <a href="../../tests/test_ui.py#L388">Чужие кнопки</a> не открывают чужие данные. <a href="../../tests/test_ui.py#L542">Статистика</a> показывает 50% при одной отправке и одной ошибке, отдельно учитывает отказ и список альбома, выводит семь чисел без графических блоков.</li>
+<li><strong>Тест, который обнаруживает ошибку при 100% покрытия.</strong> Показать строку <code>ratelimit.py</code> в <a href="#metrics">таблице покрытия</a>, затем <code>test_promised_wait</code> и два отказа в <a href="probes.xml">JUnit XML</a>. Важно проговорить ожидаемый результат до запуска.</li>
+</ol>
+<h2 id="checks-section-3">Что добавить следующим</h2>
+<ul>
+<li><strong>Модульные тесты.</strong> Для обработчиков подменить хранилище и очередь, проверить неверные аргументы, права, сроки и конкретные вызовы. Для очереди проверить освобождение места после ошибки подтверждения, отказ отправки, таймаут и отсутствие незавершённых задач. Для сети и медиапроцессов проверить ошибки чтения, таймаут запуска, остановку, очистку и повтор.</li>
+<li><strong>Интеграционные тесты.</strong> Соединить фиксированные ответы адаптеров с диспетчером, выбором кнопкой, загрузкой и отправкой. Проверить частичный сбой двух параллельных заданий, заполнение очереди на штатных значениях, восстановление с дисковой SQLite и сбой доставки уведомления. В тестах конкуренции заменить ожидание фиксированного числа миллисекунд на сигнал достижения нужной стадии.</li>
+<li><strong>Приёмка.</strong> Проверить реальных клиентов и каталог, предъявить подтверждения по <a href="#demo">плану демонстрации</a>. Отдельно приложить отчёт модульного покрытия и протокол интеграции.</li>
+</ul>
+</section>
+<section id="metrics"><h1 id="metrics-musicbot">Покрытие кода MusicBot</h1>
+<p>В расчёте все файлы Python из <code>musicbot/</code>. Два пустых <code>__init__.py</code> без исполняемых строк в таблицу не входят. Название файла открывает подсветку модульной выборки. Порог применяется к строкам до округления. Знак «—» в столбце ветвей означает, что условий с ветвлением нет.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Прогон</th>
+<th style="text-align: right;">Случаев</th>
+<th style="text-align: right;">Строки</th>
+<th style="text-align: right;">Ветви</th>
+<th style="text-align: right;">Модули ≥ 90%</th>
+<th style="text-align: right;">До 90% суммарно</th>
+<th style="text-align: right;">До 90% в каждом</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Модульная выборка</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">1149 / 2213 · 51,92%</td>
+<td style="text-align: right;">189 / 538 · 35,13%</td>
+<td style="text-align: right;">9 / 27</td>
+<td style="text-align: right;">843 стр.</td>
+<td style="text-align: right;">874 стр.</td>
+</tr>
+<tr>
+<td>Все штатные</td>
+<td style="text-align: right;">178</td>
+<td style="text-align: right;">1930 / 2213 · 87,21%</td>
+<td style="text-align: right;">398 / 538 · 73,98%</td>
+<td style="text-align: right;">19 / 27</td>
+<td style="text-align: right;">62 стр.</td>
+<td style="text-align: right;">127 стр.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Расчёт дефицита при неизменном коде — округлить вверх 0,9 × число исполняемых строк, вычесть уже покрытые строки и ограничить результат снизу нулём. Для требования по каждому файлу дефициты суммируются. Это количество строк, не оценка количества тестов.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Модуль</th>
+<th style="text-align: right;">Строк всего</th>
+<th style="text-align: right;">Модульные</th>
+<th style="text-align: right;">Все тесты</th>
+<th style="text-align: right;">Ветви мод.</th>
+<th style="text-align: right;">Ветви все</th>
+<th style="text-align: right;">Не хватает строк, мод. / все</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="html-modules/z_560dfa319876c9ec_admin_py.html"><code>handlers/admin.py</code></a></td>
+<td style="text-align: right;">76</td>
+<td class="below" style="text-align: right;">17,11%</td>
+<td class="below" style="text-align: right;">53,95%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">25,00%</td>
+<td style="text-align: right;">56 / 28</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508___main___py.html"><code>__main__.py</code></a></td>
+<td style="text-align: right;">63</td>
+<td class="below" style="text-align: right;">61,90%</td>
+<td class="below" style="text-align: right;">61,90%</td>
+<td class="below" style="text-align: right;">25,00%</td>
+<td class="below" style="text-align: right;">25,00%</td>
+<td style="text-align: right;">18 / 18</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_app_py.html"><code>app.py</code></a></td>
+<td style="text-align: right;">132</td>
+<td class="below" style="text-align: right;">26,52%</td>
+<td class="below" style="text-align: right;">62,88%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">31,25%</td>
+<td style="text-align: right;">84 / 36</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_tg_py.html"><code>tg.py</code></a></td>
+<td style="text-align: right;">76</td>
+<td class="below" style="text-align: right;">28,95%</td>
+<td class="below" style="text-align: right;">75,00%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">44,44%</td>
+<td style="text-align: right;">47 / 12</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_media_py.html"><code>media.py</code></a></td>
+<td style="text-align: right;">125</td>
+<td class="below" style="text-align: right;">65,60%</td>
+<td class="below" style="text-align: right;">83,20%</td>
+<td class="below" style="text-align: right;">33,33%</td>
+<td class="below" style="text-align: right;">79,17%</td>
+<td style="text-align: right;">31 / 9</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_jobs_py.html"><code>jobs.py</code></a></td>
+<td style="text-align: right;">296</td>
+<td class="below" style="text-align: right;">25,34%</td>
+<td class="below" style="text-align: right;">84,46%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">62,50%</td>
+<td style="text-align: right;">192 / 17</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_560dfa319876c9ec_middleware_py.html"><code>handlers/middleware.py</code></a></td>
+<td style="text-align: right;">39</td>
+<td class="below" style="text-align: right;">30,77%</td>
+<td class="below" style="text-align: right;">84,62%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">68,75%</td>
+<td style="text-align: right;">24 / 3</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_config_py.html"><code>config.py</code></a></td>
+<td style="text-align: right;">116</td>
+<td class="below" style="text-align: right;">84,48%</td>
+<td class="below" style="text-align: right;">87,07%</td>
+<td class="below" style="text-align: right;">77,50%</td>
+<td class="below" style="text-align: right;">77,50%</td>
+<td style="text-align: right;">7 / 4</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_net_py.html"><code>net.py</code></a></td>
+<td style="text-align: right;">154</td>
+<td class="below" style="text-align: right;">25,32%</td>
+<td style="text-align: right;">90,91%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">81,82%</td>
+<td style="text-align: right;">100 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_560dfa319876c9ec_user_py.html"><code>handlers/user.py</code></a></td>
+<td style="text-align: right;">234</td>
+<td class="below" style="text-align: right;">21,79%</td>
+<td style="text-align: right;">91,45%</td>
+<td class="below" style="text-align: right;">4,00%</td>
+<td class="below" style="text-align: right;">78,00%</td>
+<td style="text-align: right;">160 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_instance_py.html"><code>instance.py</code></a></td>
+<td style="text-align: right;">27</td>
+<td class="below" style="text-align: right;">29,63%</td>
+<td style="text-align: right;">92,59%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">50,00%</td>
+<td style="text-align: right;">17 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_alerts_py.html"><code>alerts.py</code></a></td>
+<td style="text-align: right;">81</td>
+<td class="below" style="text-align: right;">79,01%</td>
+<td style="text-align: right;">92,59%</td>
+<td class="below" style="text-align: right;">62,50%</td>
+<td class="below" style="text-align: right;">81,25%</td>
+<td style="text-align: right;">9 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_urlcheck_py.html"><code>urlcheck.py</code></a></td>
+<td style="text-align: right;">81</td>
+<td class="below" style="text-align: right;">87,65%</td>
+<td style="text-align: right;">92,59%</td>
+<td class="below" style="text-align: right;">79,41%</td>
+<td class="below" style="text-align: right;">88,24%</td>
+<td style="text-align: right;">2 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_jamendo_py.html"><code>sources/jamendo.py</code></a></td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">93,51%</td>
+<td style="text-align: right;">93,51%</td>
+<td class="below" style="text-align: right;">85,71%</td>
+<td class="below" style="text-align: right;">85,71%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_i18n_py.html"><code>i18n.py</code></a></td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">90,70%</td>
+<td style="text-align: right;">95,35%</td>
+<td style="text-align: right;">90,00%</td>
+<td style="text-align: right;">90,00%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_storage_py.html"><code>storage.py</code></a></td>
+<td style="text-align: right;">147</td>
+<td class="below" style="text-align: right;">37,41%</td>
+<td style="text-align: right;">96,60%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td class="below" style="text-align: right;">80,00%</td>
+<td style="text-align: right;">78 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_wikimedia_py.html"><code>sources/wikimedia.py</code></a></td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">95,45%</td>
+<td style="text-align: right;">96,97%</td>
+<td class="below" style="text-align: right;">81,82%</td>
+<td class="below" style="text-align: right;">81,82%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_archive_org_py.html"><code>sources/archive_org.py</code></a></td>
+<td style="text-align: right;">106</td>
+<td style="text-align: right;">96,23%</td>
+<td style="text-align: right;">97,17%</td>
+<td class="below" style="text-align: right;">88,89%</td>
+<td class="below" style="text-align: right;">88,89%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_registry_py.html"><code>sources/registry.py</code></a></td>
+<td style="text-align: right;">36</td>
+<td class="below" style="text-align: right;">47,22%</td>
+<td style="text-align: right;">97,22%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td style="text-align: right;">91,67%</td>
+<td style="text-align: right;">16 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_keyboards_py.html"><code>keyboards.py</code></a></td>
+<td style="text-align: right;">71</td>
+<td class="below" style="text-align: right;">66,20%</td>
+<td style="text-align: right;">98,59%</td>
+<td class="below" style="text-align: right;">45,83%</td>
+<td style="text-align: right;">91,67%</td>
+<td style="text-align: right;">17 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_base_py.html"><code>sources/base.py</code></a></td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">97,26%</td>
+<td style="text-align: right;">98,63%</td>
+<td style="text-align: right;">92,86%</td>
+<td style="text-align: right;">92,86%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_ratelimit_py.html"><code>ratelimit.py</code></a></td>
+<td style="text-align: right;">31</td>
+<td class="below" style="text-align: right;">45,16%</td>
+<td style="text-align: right;">100,00%</td>
+<td class="below" style="text-align: right;">0,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">14 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_acd21c7ed24a6083_direct_py.html"><code>sources/direct.py</code></a></td>
+<td style="text-align: right;">16</td>
+<td class="below" style="text-align: right;">81,25%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">2 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508___init___py.html"><code>__init__.py</code></a></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_context_py.html"><code>context.py</code></a></td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_errors_py.html"><code>errors.py</code></a></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td><a href="html-modules/z_bd908f3f172eb508_menus_py.html"><code>menus.py</code></a></td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">100,00%</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="metrics-section">Как проверить строки</h3>
+<p><a href="html-modules/index.html">Подсветка модульной выборки</a> · <a href="html/index.html">Подсветка всего набора</a> · <a href="modules.txt">Состав выборки</a> · <a href="coverage-modules.json">Данные по модулям</a> · <a href="coverage-all.json">Данные по всему набору</a></p>
+<p>coverage.py 7.16.2 с <code>--branch</code> сводит строки и ветви в общий процент в HTML. Для всего набора это 84,62%. Из расчёта исключено строк по правилам coverage.py и существующим пометкам в коде — 21. Новые исключения при аудите не вводились.</p>
+</section>
+<section id="demo"><h1 id="demo-section">Итоговое демонстрационное тестирование</h1>
+<p><strong>Проект раздела для StRS.</strong> Это план предстоящего показа. Прочерк в графе «Факт» означает, что запуск с реальным клиентом ещё не зафиксирован. Результаты автоматизации лежат отдельно в <a href="#overview">отчёте</a>.</p>
+<h2 id="demo-section-1">Подготовка</h2>
+<p>Указать дату, версию программы и обеих спецификаций, компьютера и клиента Telegram, исполнителя, скорость сети и настройки лимитов. Снять резервную копию тестовой базы. Для остановок, блокировок и заполнения очереди использовать отдельного тестового бота с отдельной папкой данных и тестовыми учётными записями A, B и владельца. Не запускать два процесса с одним токеном.</p>
+<p>Подготовить доступные для скачивания тестовые записи, на которые есть разрешение. Зафиксировать ссылки и ожидаемые метаданные до показа. Для повтора использовать один и тот же набор.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Что подготовить</th>
+<th>Ссылка или имя файла</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M</td>
+<td>Страница Internet Archive с одной записью, известны название, автор и лицензия</td>
+<td>—</td>
+</tr>
+<tr>
+<td>A9</td>
+<td>Альбом с девятью или более треками, заранее выбрать трек № 9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Стерео FLAC до 10 минут по прямой ссылке с ожидаемыми тегами</td>
+<td>—</td>
+</tr>
+<tr>
+<td>W, J</td>
+<td>Доступные записи Wikimedia Commons и Jamendo с разрешённым скачиванием</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Медленная загрузка для проверки отмены и прерывания</td>
+<td>—</td>
+</tr>
+<tr>
+<td>X</td>
+<td>HTML вместо MP3, ссылка на неподдерживаемый сервис, файл за лимитом</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="demo-telegram">Порядок показа в Telegram</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Шаг и связь с требованиями</th>
+<th>Действия</th>
+<th>Что увидит проверяющий</th>
+<th>Факт и свидетельство</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D01 · TC-15, SR-IN-05</td>
+<td>Запустить тестовый экземпляр. До согласия отправить M. Принять условия</td>
+<td>До согласия файл не обрабатывается. После согласия меню остаётся доступным</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D02 · AC-1, AC-5, TC-01</td>
+<td>Отправить M повторно. Воспроизвести файл, сверить подпись и папку задачи</td>
+<td>MP3 проигрывается. Верны название, автор, источник и известная лицензия. После завершения каталог задачи удалён</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D03 · AC-1, TC-02</td>
+<td>Отправить A9. Перелистнуть список и выбрать № 9</td>
+<td>На первой странице 8 треков. Получена выбранная запись. Список остаётся в чате</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D04 · AC-1, TC-03, STR-F-17</td>
+<td>Отправить F. Открыть «История», нажать на запись и сверить результат. Проверить историю B</td>
+<td>Два успешных получения MP3 до 50 000 000 байт. Сверены название и длительность. Запись A не видна B</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D05 · STR-F-08, STR-F-16, SR-UI-01</td>
+<td>Открыть источники, справку, описание и язык. Переключить RU → EN → RU. Во время S вызвать справку</td>
+<td>Видны пять пользовательских кнопок, язык меняется. Справка не прерывает задачу. Кнопка отмены расположена под статусом</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D06 · AC-5, TC-09</td>
+<td>Отменить S кнопкой. Повторить с командой <code>/cancel</code>. Проверить каталог задачи и историю</td>
+<td>Неполный файл не отправлен. Видно сообщение об отмене. Каталог удалён. Нет успешной записи</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D07 · AC-2, TC-05, TC-07, TC-13, TC-14</td>
+<td>Отправить обычный текст, ссылку на неподдерживаемый сервис и HTML из X. Проверить старую команду удаления</td>
+<td>Понятная подсказка с примером, объяснение отказа для сервиса и неверного формата. Данные сохраняются</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D08 · AC-4, TC-06</td>
+<td>Показать отказ для <code>http://127.0.0.1/a.mp3</code>. Для перенаправления показать локальный тест из <code>test_net.py</code></td>
+<td>Отказ до обращения к внутреннему ресурсу. Различать демонстрацию в клиенте и локальный тест</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D09 · AC-3, TC-08</td>
+<td>У A без предыдущих запросов последовательно завершить пять быстрых задач за минуту, отправить шестую и дождаться указанного срока</td>
+<td>Шестая отклонена по частоте. После паузы снова можно скачать. Убедиться, что причина отказа не в занятой задаче</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D10 · AC-6, TC-12, TC-16</td>
+<td>Подготовить задачу B в очереди. Проверить чужую команду. Владелец блокирует B, проверяет повтор и снимает блокировку. Повторить для тестового домена</td>
+<td>Чужие команды не меняют доступ. Задача из очереди отменена, новые запросы отклонены. Снятие блока восстанавливает доступ</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D11 · SR-ADM-01…04</td>
+<td>Сравнить меню A и владельца, открыть статистику до и после одной отправки. Воспроизвести оповещение на тестовом стенде</td>
+<td>Только владелец видит статистику, семь чисел в хронологическом порядке и верное изменение счётчика. Одинаковые уведомления не дублируются в течение 5 минут</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D12 · STR-R-03, TC-11</td>
+<td>На тестовом экземпляре прервать S перезапуском. Дождаться восстановления. Перезапустить ещё раз</td>
+<td>Владелец прерванной задачи уведомлён один раз, завершённая задача не вызывает сообщения. Следующая загрузка успешна</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D13 · AC-7</td>
+<td>Проверить ссылки в приветствии и контакт в справке с обычного аккаунта</td>
+<td>Условия и политика опубликованы, читаются без прав владельца. Есть рабочий контакт для обращений</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D14 · AC-1, SR-SRC-04/03</td>
+<td>Повторить получение файла для W и J. Для Jamendo проверить разрешение и подпись</td>
+<td>Оба источника доступны при заданном ключе. Подписи содержат требуемые сведения</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D15 · AC-5, TC-04, TC-10</td>
+<td>Проверить на стенде итоговый MP3 за лимитом и FLAC длительностью 34 мин 1 с</td>
+<td>Понятные отказы по размеру и длительности. Нет файла в чате и временных остатков. В журнале зафиксированы причины</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="demo-section-2">Измерения к показу</h2>
+<p>Для <strong>AC-8</strong> приложить протокол серии замеров. Один быстрый трек не доказывает медиану или доступность. Предлагаемая серия — 20 заранее выбранных корректных запросов с доступных источников на канале от 20 Мбит/с, длительность каждого трека до 10 минут. Зафиксировать и неудачные попытки. Для каждой строки сохранить источник, длительность, время отправки ссылки, подтверждения, начала загрузки, окончания отправки и получения в чате, исход и причину сбоя.</p>
+<ul>
+<li>Сравнить максимальное время до подтверждения с 2 с. Для SR-NF-02 сравнить медиану от начала загрузки до отправки с 30 с. Отдельно показать полное время пользователя с ожиданием в очереди.</li>
+<li>По разделу 2.3 StRS вычислить долю доставленных из всех корректных запросов. При 20 запросах порог 90% означает минимум 18 успешных. Точный размер выборки согласовать до испытаний.</li>
+<li>На стенде с двумя активными задачами и разными пользователями показать параллельную сеть и один медиапроцесс, затем заполнение очереди до 20 и отказ на 21-й ожидающей задаче. Сопоставить время, загрузку процессора, пиковую память и параметры аудио. Для отказа одного источника проследить успешное завершение второго.</li>
+<li>Указать фактический период наблюдения доступности при включённом компьютере с сетью. Проверить основной путь на Desktop, Android, iOS и Web и отметить непроверенные клиенты.</li>
+</ul>
+<p>Для каждого шага указать время, фактический результат, «пройден» / «не пройден» / «не выполнен», ссылку на обезличенный снимок, журнал или отчёт и номер дефекта при отклонении. В конце записать число выполненных шагов и решение о приёмке. Не публиковать токены, реальные идентификаторы пользователей и приватные ссылки.</p>
+<h2 id="demo-section-3">Предлагаемые требования к документации</h2>
+<p><strong>STR-DOC-01 · Руководство администратора.</strong> Администратор по инструкции на чистой Windows устанавливает зависимости, заполняет все настройки, запускает и останавливает бота, настраивает автозапуск, проверяет доступность, управляет блокировками, читает статистику, получает оповещения, восстанавливает данные и разбирает типовые сбои. Для каждого поля указаны расположение, назначение, формат, значение по умолчанию, ограничения, приоритет настроек и безопасный пример. Проверка — независимая установка и восстановление на чистом стенде по инструкции.</p>
+<p><strong>STR-DOC-02 · Руководство пользователя.</strong> Пользователь по актуальным изображениям экранов без подсказки разработчика проходит D01–D07. Для каждой цели показаны исходное состояние, действие, ожидаемый результат и восстановление после ошибки. Описаны доступные меню, кнопки, вводимые данные, языки, ограничения, доступные источники, отмена, история и повтор. Проверка — прохождение сценариев новым пользователем с сопоставлением экранов текущей версии.</p>
+<p>Отдельно зафиксировать в программе испытаний метрику покрытия. Предлагаемая строгая трактовка — модульными тестами выполнить не менее 90% исполняемых строк каждого непустого модуля <code>musicbot</code>. Покрытие ветвей и результаты интеграционных испытаний показывать отдельно. Порог по каждому файлу требует согласования.</p>
+</section><footer>MusicBot · Снимок рабочей версии на 22.12.2026 · Локальные проверки и проект протокола приёмки</footer></main></body></html>

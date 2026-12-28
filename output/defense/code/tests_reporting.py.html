@@ -1,0 +1,196 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MusicBot · Материалы к защите</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:78px}body{background:#f1f5fb;color:#183452;margin:0;font:16px/1.56 'Segoe UI',Arial,sans-serif}
+main,nav>div,header>div{width:min(1160px,96%);margin:auto}a{color:#1354bb;text-underline-offset:3px;text-decoration-thickness:1px}
+header{color:white;background:#10294b;border-top:5px solid #28bdab}header>div{padding:34px 16px}header h1{font-size:clamp(31px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 20px}
+header small{font-weight:600;letter-spacing:2px;color:#95ecdc}header p{max-width:730px;color:#d7e6fb;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d0deee;box-shadow:0 3px 8px #12274509}nav>div{display:flex;overflow:auto;white-space:nowrap;align-items:center}
+nav a{padding:15px 14px;display:block;color:#173963;text-decoration:none;font-weight:650;font-size:15px}nav a:hover,summary:hover{background:#edf5fd;color:#134baa}
+main{padding:24px 0 80px}section,article{border:1px solid #d6e1ef;border-radius:13px;background:#fff;padding:clamp(16px,3.2vw,46px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid div{border-left:2px solid #4dd6c8;padding-left:15px;font-size:15px;color:#dce8f9}.grid b{display:block;font-size:30px;color:white;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{color:#0d2a50;line-height:1.25}header h1{color:#fff}h1{font-size:clamp(24px,3vw,34px);margin:0 0 16px;letter-spacing:-.025em}
+h2{font-size:24px;margin:36px 0 13px;padding-top:18px;border-top:1px solid #dce6ee}
+h3{font-size:19px;color:#184f85;margin:24px 0 10px}article>p,article>ul,article>ol{max-width:90ch}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.44;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;vertical-align:top;border-bottom:1px solid #d7e2ef;text-align:left}tr:nth-child(even) td{background:#f6f9fd}
+td:first-child{font-weight:600;color:#163860;min-width:115px}th{background:#16365d;color:white;font-weight:600}tr:hover td{background:#e9f4ff}td p{margin:0}
+.scroll{overflow:auto;margin:18px 0 22px}.scroll table{min-width:660px}code{font: .91em/1.5 Consolas,monospace;color:#1f4582;background:#edf4fa;padding:1px 3px;border-radius:3px;word-break:break-word}pre{background:#142d4b;color:#fff;overflow:auto;padding:17px;border-radius:6px}pre code{background:transparent;color:inherit;word-break:normal}
+details{margin:16px 0 28px;padding:12px 16px;background:#f4f8fc;border-radius:7px}summary{cursor:pointer;font-weight:600;color:#164a8e}details a{display:block;margin-top:6px}
+section h2{margin:0;padding:0;border:0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a{background:#1b509f;padding:9px 16px;color:white;text-decoration:none;font-weight:600;border-radius:5px}.actions a:hover{background:#103776}.warn{border-left:4px solid #c98423;background:#fff6e5;padding:14px 18px;color:#643e0a;margin:20px 0 0}
+.back{float:right;font-size:14px}article:target,section:target{border-color:#4a88bf}p,li,td{overflow-wrap:anywhere}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr;gap:14px}body{font-size:15px}.grid div{font-size:13px}nav a{padding:12px 10px}header>div{padding:24px 6px}}
+@media print{nav,.back,details{display:none}article,section{border:0;padding:0;break-before:page}body{background:white;font-size:11pt}header{print-color-adjust:exact}table{font-size:9pt}.scroll{overflow:visible}.scroll table{min-width:0}td,th{padding:5px}tr,h2,h3{break-inside:avoid}th{color:#142d4b;background:white}h1,h2,h3{break-after:avoid}}
+</style></head><body><main><article><a href="../../Defense.html#tests">К карте тестов</a><h2>tests/reporting.py</h2><pre><code>&quot;&quot;&quot;Выводит одну строку на проверку после подготовки, выполнения и очистки.&quot;&quot;&quot;
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from scripts.readable_results import LABELS, write_report
+from tests.scenarios import describe
+
+AREAS = {
+    &quot;test_acceptance&quot;: &quot;Приёмка и граничные значения&quot;,
+    &quot;test_alerts_icons&quot;: &quot;Уведомления и кнопки меню&quot;,
+    &quot;test_archive_org&quot;: &quot;Internet Archive&quot;,
+    &quot;test_config_i18n&quot;: &quot;Настройки и переводы&quot;,
+    &quot;test_instance&quot;: &quot;Запуск и перезапуск&quot;,
+    &quot;test_jamendo&quot;: &quot;Jamendo&quot;,
+    &quot;test_jobs&quot;: &quot;Загрузка, обработка и отправка аудио&quot;,
+    &quot;test_media&quot;: &quot;Проверка аудио и конвертация в MP3&quot;,
+    &quot;test_net&quot;: &quot;Скачивание, ограничения и перенаправления&quot;,
+    &quot;test_storage_limits&quot;: &quot;База данных и лимиты запросов&quot;,
+    &quot;test_ui&quot;: &quot;Меню и действия в чате&quot;,
+    &quot;test_unit_boundaries&quot;: &quot;Ошибки источников, адресов и запуска&quot;,
+    &quot;test_unit_handlers&quot;: &quot;Команды, история и права доступа&quot;,
+    &quot;test_unit_lifecycle&quot;: &quot;Запуск, очистка и восстановление&quot;,
+    &quot;test_unit_media&quot;: &quot;Обработка медиафайлов и настройки&quot;,
+    &quot;test_unit_queue&quot;: &quot;Очередь и блокировки&quot;,
+    &quot;test_unit_storage&quot;: &quot;Хранение записей и сроки действия&quot;,
+    &quot;test_unit_transport&quot;: &quot;Сеть, повторы запросов и статусы&quot;,
+    &quot;test_urlcheck&quot;: &quot;Проверка ссылок и адресов&quot;,
+    &quot;test_wikimedia&quot;: &quot;Wikimedia Commons&quot;,
+}
+PHASES = {&quot;setup&quot;: &quot;Подготовка&quot;, &quot;call&quot;: &quot;Проверка&quot;, &quot;teardown&quot;: &quot;Завершение&quot;}
+COLORS = {&quot;passed&quot;: &quot;green&quot;, &quot;skipped&quot;: &quot;yellow&quot;, &quot;xfailed&quot;: &quot;yellow&quot;, &quot;xpassed&quot;: &quot;yellow&quot;}
+
+
+def problem(report, root):
+    &quot;&quot;&quot;Сохраняет подлинную причину. Порядок операндов assert не задаёт их смысл.&quot;&quot;&quot;
+    if report.skipped:
+        reason = getattr(report, &quot;wasxfail&quot;, None)
+        if reason is None and isinstance(report.longrepr, tuple):
+            reason = str(report.longrepr[2]).removeprefix(&quot;Skipped: &quot;)
+        return str(reason or report.longrepr or &quot;Причина пропуска не указана&quot;)
+    crash = getattr(report.longrepr, &quot;reprcrash&quot;, None)
+    if not crash:
+        return str(report.longrepr or &quot;Ожидалось падение, но проверка прошла&quot;)
+    try:
+        path = os.path.relpath(crash.path, root)
+    except ValueError:
+        path = crash.path
+    message = crash.message.strip()
+    if message.startswith(&quot;assert &quot;):
+        message = &quot;Не выполнено условие &quot; + message[7:]
+    elif message.startswith(&quot;Failed: DID NOT RAISE&quot;):
+        message = message.replace(&quot;Failed: DID NOT RAISE&quot;, &quot;Не возникла ожидаемая ошибка&quot;, 1)
+    return f&quot;{PHASES[report.when]} · {path}:{crash.lineno}\n{message}&quot;
+
+
+class Results:
+    def __init__(self, config):
+        self.config = config
+        self.rows = {}
+        self.last_area = None
+        self.output = None
+        # В перенаправленном потоке Windows без UTF-8 pytest заменяет кириллицу кодами символов.
+        if sys.platform == &quot;win32&quot; and getattr(sys.__stdout__, &quot;reconfigure&quot;, None):
+            try:
+                &quot;Проверка → результат&quot;.encode(sys.__stdout__.encoding)
+            except UnicodeEncodeError:
+                sys.__stdout__.reconfigure(encoding=&quot;utf-8&quot;)
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        report = yield
+        if item.nodeid not in self.rows:
+            scenario, _, expected = describe(item).partition(&quot; → &quot;)
+            self.rows[item.nodeid] = {
+                &quot;id&quot;: item.nodeid,
+                &quot;area&quot;: AREAS.get(item.path.stem, item.path.stem),
+                &quot;kind&quot;: &quot;Модульный&quot; if item.get_closest_marker(&quot;unit&quot;) else &quot;Интеграционный&quot;,
+                &quot;scenario&quot;: scenario,
+                &quot;expected&quot;: expected,
+                &quot;status&quot;: &quot;pending&quot;,
+                &quot;detail&quot;: &quot;&quot;,
+            }
+        row = self.rows[item.nodeid]
+        if report.failed:
+            status = &quot;failed&quot; if report.when == &quot;call&quot; else &quot;error&quot;
+        elif hasattr(report, &quot;wasxfail&quot;):
+            status = &quot;xfailed&quot; if report.skipped else &quot;xpassed&quot;
+        elif report.skipped:
+            status = &quot;skipped&quot;
+        elif report.when == &quot;call&quot;:
+            status = &quot;passed&quot;
+        else:
+            return report
+        if row[&quot;status&quot;] not in (&quot;failed&quot;, &quot;error&quot;):
+            row[&quot;status&quot;] = status
+        if status != &quot;passed&quot;:
+            row[&quot;detail&quot;] = (row[&quot;detail&quot;] + &quot;\n&quot; + problem(report, self.config.rootpath)).strip()
+        return report
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_report_teststatus(self, report, config):
+        # Сохраняем категории pytest для статистики, плагинов и обработки ошибок.
+        category, letter, word = yield
+        if report.nodeid in self.rows and config.get_verbosity(&quot;test_cases&quot;) &lt;= 0:
+            letter = &quot;&quot;
+        return category, letter, word
+
+    def pytest_runtest_logfinish(self, nodeid, location):
+        tr = self.config.pluginmanager.get_plugin(&quot;terminalreporter&quot;)
+        if tr is None or nodeid not in self.rows:
+            return
+        row = self.rows[nodeid]
+        if self.last_area != row[&quot;area&quot;]:
+            self.last_area = row[&quot;area&quot;]
+            tr.write_sep(&quot;-&quot;, self.last_area)
+        status = row[&quot;status&quot;]
+        color = COLORS.get(status, &quot;red&quot;)
+        message = f&quot;[{LABELS[status]}] {row[&#x27;scenario&#x27;]}&quot;
+        if row[&quot;expected&quot;]:
+            arrow = &quot; → &quot; if status == &quot;passed&quot; else &quot; · Ожидалось — &quot;
+            message += arrow + row[&quot;expected&quot;]
+        tr.write_line(message, **{color: True})
+        if row[&quot;detail&quot;]:
+            tr.write_line(&quot;    &quot; + row[&quot;detail&quot;].replace(&quot;\n&quot;, &quot;\n    &quot;))
+        if self.config.option.verbose &gt; 0 or status != &quot;passed&quot;:
+            tr.write_line(f&quot;    {nodeid}&quot;, cyan=True)
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_sessionfinish(self, session, exitstatus):
+        if not self.rows:
+            return
+        results = list(self.rows.values())
+        destination = os.environ.get(&quot;MUSICBOT_RESULTS_JSON&quot;)
+        if destination:
+            Path(destination).write_text(json.dumps(results, ensure_ascii=False), encoding=&quot;utf-8&quot;)
+        else:
+            self.output = self.config.rootpath / &quot;output&quot; / &quot;tests&quot; / &quot;Results.html&quot;
+            write_report(self.output, results, complete=exitstatus == 0 and len(results) == session.testscollected)
+
+    def pytest_terminal_summary(self, terminalreporter, exitstatus):
+        tr = terminalreporter
+        if not self.rows:
+            if exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:
+                tr.write_line(&quot;Не выбрано ни одной проверки. Проверьте путь и фильтр -k.&quot;, yellow=True)
+            return
+        counts = Counter(row[&quot;status&quot;] for row in self.rows.values())
+        tr.write_sep(&quot;=&quot;, &quot;Итог проверок&quot;)
+        groups = {}
+        for row in self.rows.values():
+            groups.setdefault(row[&quot;area&quot;], Counter())[row[&quot;status&quot;]] += 1
+        if len(groups) &gt; 1:
+            for area, stats in groups.items():
+                tr.write_line(f&quot;  {area:&lt;44} {stats[&#x27;passed&#x27;]:&gt;3} из {stats.total():&lt;3}&quot;)
+        tr.write_line(&quot;  ·  &quot;.join(f&quot;{LABELS[key]} — {counts[key]}&quot; for key in LABELS if counts[key]))
+        if exitstatus or counts[&quot;passed&quot;] != len(self.rows):
+            for row in self.rows.values():
+                if row[&quot;status&quot;] in (&quot;failed&quot;, &quot;error&quot;, &quot;pending&quot;):
+                    tr.write_line(f&quot;  {row[&#x27;area&#x27;]} — {row[&#x27;scenario&#x27;]}&quot;, red=True)
+                    tr.write_line(f&quot;  Ожидалось — {row[&#x27;expected&#x27;]}&quot;)
+                    tr.write_line(&quot;  &quot; + row[&quot;detail&quot;].replace(&quot;\n&quot;, &quot;\n  &quot;))
+                    tr.write_line(f&quot;  {row[&#x27;id&#x27;]}&quot;)
+            if exitstatus and counts[&quot;passed&quot;] == len(self.rows):
+                tr.write_line(&quot;Прогон завершился с ошибкой. Проверьте сообщения pytest выше.&quot;, red=True)
+        else:
+            tr.write_line(f&quot;Все выбранные проверки пройдены ({len(self.rows)} из {len(self.rows)}).&quot;, green=True)
+        if self.output:
+            tr.write_line(f&quot;Подробный отчёт — {self.output}&quot;)
+</code></pre></article></main></body></html>
